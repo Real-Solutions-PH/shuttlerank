@@ -1,3 +1,4 @@
+import { CourtMap, arrangeLabels } from "./basemap";
 import { Drawer } from "./Drawer";
 import { App as NativeApp } from "@capacitor/app";
 import { useState, useEffect, useRef } from "react";
@@ -234,10 +235,15 @@ function App() {
       attributionControl: true,
     }).setView(home, 13));
     L.control.zoom({ position: "bottomright" }).addTo(m);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: '© <a href="https://osm.org/copyright">OpenStreetMap</a>',
-    })
+    m.attributionControl.setPrefix(false);
+    let frame = 0;
+    const arrange = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => arrangeLabels(m));
+    };
+    m.on("moveend layeradd layerremove", arrange);
+    new CourtMap()
+      .on("tileload", arrange)
       .on("tileerror", () => H(true))
       .on("tileload", () => {
         H(false);
@@ -254,7 +260,9 @@ function App() {
     observer.observe(m.getContainer());
     return () => {
       observer.disconnect();
+      m.off("moveend layeradd layerremove", arrange);
       m.remove();
+      cancelAnimationFrame(frame);
     };
   }, []);
   const match = (s: string) => s.toLowerCase().includes(q.trim().toLowerCase());

@@ -232,7 +232,7 @@ article {
 }
 #map {
   height: 100%;
-  background: #eef1ec;
+  background: #f0f2f5;
 }
 .pin b {
   background: var(--pine);
@@ -389,9 +389,6 @@ h1 {
   .leaflet-control-attribution {
     font-size: 9px !important;
   }
-}
-.leaflet-tile-pane {
-  filter: saturate(0.62) brightness(1.035);
 }
 .list:has(.row) .empty {
   display: none;
@@ -1057,4 +1054,31 @@ dialog.venue .headings {
   dialog.venue .headings {
     font-size: 11px;
   }
+}
+.geoLabel {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font:
+    650 15px "Archivo Variable",
+    sans-serif;
+  color: #566577;
+  text-shadow:
+    1px 1px 2px white,
+    -1px -1px 2px white,
+    0 0 4px white;
+  pointer-events: none;
+}
+.geoLabel.street,
+.geoLabel.suburb,
+.geoLabel.quarter {
+  font-size: 12px;
+  color: #707d8d;
+  font-weight: 500;
+}
+#map .leaflet-tile {
+  overflow: visible;
+}
+#map .geoLabel {
+  z-index: 1;
 }

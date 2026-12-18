@@ -15,6 +15,11 @@ const start = await h();
 await grip.tap();
 await p.waitForTimeout(550);
 assert.ok((await h()) > start + 180);
+await p
+  .locator(".geoLabel")
+  .first()
+  .waitFor({ state: "attached", timeout: 25000 });
+await p.waitForTimeout(700);
 await p.screenshot({ path: "test-results/minimized.png" });
 await p.getByText("Events & groups", { exact: true }).click();
 await p.waitForTimeout(500);

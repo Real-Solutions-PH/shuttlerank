@@ -27,7 +27,7 @@ For interface smoke tests run `npm run dev` and then `npm test` with Chrome inst
 3. Tap JR to confirm or dispute the separate opponent submission. Only confirmation changes the illustrative rating.
 4. Open Players, choose a partner and plan a game. Copy the invitation to share manually.
 
-The two arena illustrations were created with Gemini via Antigravity. Map data © OpenStreetMap contributors. See https://www.openstreetmap.org/copyright.
+The two arena illustrations were created with Gemini via Antigravity. Vector tiles by [OpenFreeMap](https://openfreemap.org), schema © [OpenMapTiles](https://openmaptiles.org). Map data © OpenStreetMap contributors. See https://www.openstreetmap.org/copyright.
 
 ## Pace sprint
 See [design guidelines](BRAND.md) and [matchmaking research](MATCHMAKING.md). Court reviews, discussions, reactions and compressed images persist locally. Only use sample content. No server, photo sharing, moderation or verified identities are implemented.
