@@ -1,3 +1,6 @@
+import { VenueImage } from "./VenueImage";
+import { Achievements } from "./Profile";
+import { Avatar, ProfileHeader } from "./Profile";
 import { Leaderboard } from "./Standings";
 import { CourtMap, arrangeLabels } from "./basemap";
 import { Drawer } from "./Drawer";
@@ -42,6 +45,7 @@ const courts = [
   "Greenline",
 ].map((name, i) => ({
   name,
+  photo: undefined as string | undefined,
   area: [
     "Makati",
     "Taguig",
@@ -392,6 +396,43 @@ function App() {
     e = events[event],
     confirmed = has("confirmed"),
     disputed = has("disputed");
+  const mySites = [
+    { court: 0, count: 5, visits: 3 },
+    { court: 1, count: confirmed ? 3 : 2, visits: 1 },
+  ];
+  const hotspots = (sites: typeof mySites) => (
+    <>
+      <div className="courtUsage">
+        <h3>Most played courts</h3>
+        <p>Last 60 days</p>
+      </div>
+      {sites.map((site) => (
+        <button
+          className="row usage"
+          key={site.court}
+          onClick={() => court(site.court)}
+        >
+          <VenueImage {...courts[site.court]} />
+          <div>
+            <strong>{courts[site.court].name}</strong>
+            <span>
+              {courts[site.court].area} · {site.visits}{" "}
+              {site.visits === 1 ? "visit" : "visits"}
+            </span>
+            <div className="track">
+              <div
+                style={{
+                  width: (100 * site.count) / sites[0].count + "%",
+                }}
+              />
+            </div>
+          </div>
+          <b>{site.count} games</b>
+          <ChevronRight />
+        </button>
+      ))}
+    </>
+  );
   const matches = events.flatMap((g, i) =>
     near.includes(g.id) &&
     !g.host &&
@@ -588,7 +629,7 @@ function App() {
           className="avatar"
           onClick={() => P("My profile")}
         >
-          <span>JR</span>
+          <Avatar name="Jamie Reyes" />
         </button>
       </header>
       <main>
@@ -682,6 +723,7 @@ function App() {
                     key={i}
                     onClick={() => court(i)}
                   >
+                    <VenueImage {...a} />
                     <span>
                       <strong>{a.name}</strong>
                       <small>
@@ -752,7 +794,7 @@ function App() {
                       N(i);
                       P("Player");
                     },
-                    <em>{people[i][0]}</em>,
+                    <Avatar name={people[i]} />,
                   ),
               )}
             <div className="hint">
@@ -937,6 +979,7 @@ function App() {
         )}
         {page === "Court details" && (
           <div className="venueBody">
+            <VenueImage {...c} wide />
             <div className="venueIntro">
               <div>
                 <button
@@ -1003,7 +1046,12 @@ function App() {
             <h2>Upcoming events</h2>
             {upcoming.map((i) => game(events[i], i))}
             {!upcoming.length && <p>No events scheduled yet.</p>}
-            <Leaderboard court={id} onPlayer={openPlayer} />
+            <Leaderboard
+              onMe={() => P("My profile")}
+              rating={confirmed ? 1527 : 1512}
+              court={id}
+              onPlayer={openPlayer}
+            />
             <h2 id="venue-reviews">
               Reviews <span>{review.mean} / 5</span>
             </h2>
@@ -1074,6 +1122,7 @@ function App() {
               Start time
               <input
                 type="datetime-local"
+                className="eventTime"
                 required
                 name="time"
                 min={new Date(
@@ -1178,7 +1227,7 @@ function App() {
                 {e.time} · {e.duration || 2} hours
               </p>
               <button className="row" onClick={() => court(e.id)}>
-                <MapPin />
+                <VenueImage {...c} />
                 {c.name}, {c.area}
                 <ChevronRight />
               </button>
@@ -1199,14 +1248,14 @@ function App() {
                     "Jamie Reyes",
                     e.host ? "You · Host" : "You",
                     () => P("My profile"),
-                    <em>JR</em>,
+                    <Avatar name="Jamie Reyes" />,
                   )}
                 {attendees.map((n, i) =>
                   item(
                     people[n],
                     (i === 0 ? "Host · " : "") + records[n].rating + " doubles",
                     () => openPlayer(n),
-                    <em>{people[n][0]}</em>,
+                    <Avatar name={people[n]} />,
                   ),
                 )}
               </>
@@ -1215,6 +1264,7 @@ function App() {
               <Discussion
                 key={event}
                 session={event}
+                guest={people[attendees[1]]}
                 host={e.host ? "You" : people[attendees[0]]}
               />
             )}
@@ -1477,7 +1527,7 @@ function App() {
                   N(i);
                   P("Player");
                 },
-                <em>{people[i][0]}</em>,
+                <Avatar name={people[i]} />,
               ),
             )}
             <button
@@ -1514,40 +1564,18 @@ function App() {
         )}
         {page === "Player" && (
           <>
-            <div className="identity">
-              <em>
-                {profile.name
-                  .split(" ")
-                  .map((w) => w[0])
-                  .join("")}
-              </em>
-              <div>
-                <h1>{profile.name}</h1>
-                <p>
-                  {courts[index].area} · {index % 3 ? "Right" : "Left"}-handed
-                </p>
-              </div>
-            </div>
-            <div className="recordLine">
-              <div>
-                Local rank
-                <b>
-                  #{ladder.findIndex((r) => r.rating === profile.rating) + 1}{" "}
-                  <span>of {people.length}</span>
-                </b>
-              </div>
-              <div>
-                Doubles rating<b>{profile.rating.toLocaleString("en-US")}</b>
-              </div>
-            </div>
-            <div className="winLine">
-              <b>{profile.wins} wins</b>
-              <span>{profile.history.length - profile.wins} losses</span>
-              <strong>
-                {Math.round((100 * profile.wins) / profile.history.length)}%
-                wins
-              </strong>
-            </div>
+            <ProfileHeader
+              name={profile.name}
+              area={courts[index].area}
+              left={index % 3 === 0}
+              rating={profile.rating}
+              rank={
+                "#" + (ladder.findIndex((r) => r.rating === profile.rating) + 1)
+              }
+              record={
+                profile.wins + "–" + (profile.history.length - profile.wins)
+              }
+            />
             <details className="facilities">
               <summary>
                 How to read this rating
@@ -1574,6 +1602,11 @@ function App() {
                 Plan a game
               </button>
             </div>
+            <Achievements
+              key={index}
+              sites={profile.sites}
+              areas={courts.map((c) => c.area)}
+            />
             <Tabs
               options={["Matches", "Hotspots", "Friends"]}
               current={panel}
@@ -1605,39 +1638,7 @@ function App() {
                 ))}
               </div>
             )}
-            {panel === 1 && (
-              <>
-                <div className="courtUsage">
-                  <h3>Most played courts</h3>
-                  <p>Last 60 days</p>
-                </div>
-                {profile.sites.map((site) => (
-                  <button
-                    className="row usage"
-                    key={site.court}
-                    onClick={() => court(site.court)}
-                  >
-                    <div>
-                      <strong>{courts[site.court].name}</strong>
-                      <span>
-                        {courts[site.court].area} · {site.visits}{" "}
-                        {site.visits === 1 ? "visit" : "visits"}
-                      </span>
-                      <div className="track">
-                        <div
-                          style={{
-                            width:
-                              (100 * site.count) / profile.sites[0].count + "%",
-                          }}
-                        />
-                      </div>
-                    </div>
-                    <b>{site.count} games</b>
-                    <ChevronRight />
-                  </button>
-                ))}
-              </>
-            )}
+            {panel === 1 && <>{hotspots(profile.sites)}</>}
             {panel === 2 && (
               <>
                 {[1, 11, 6].map((offset) => {
@@ -1646,7 +1647,7 @@ function App() {
                     people[i],
                     records[i].rating + " doubles",
                     () => openPlayer(i),
-                    <em>{people[i][0]}</em>,
+                    <Avatar name={people[i]} />,
                   );
                 })}
                 {has(profile.name) &&
@@ -1654,7 +1655,7 @@ function App() {
                     "Jamie Reyes",
                     "You",
                     () => P("My profile"),
-                    <em>JR</em>,
+                    <Avatar name="Jamie Reyes" />,
                   )}
               </>
             )}
@@ -1662,83 +1663,96 @@ function App() {
         )}
         {page === "My profile" && (
           <>
-            <div className="identity">
-              <em>JR</em>
-              <div>
-                <h1>Jamie Reyes</h1>
-                <p>Makati · Right-handed</p>
-              </div>
-            </div>
-            <h2>
-              <Trophy />
-              {confirmed ? "1,527" : "1,512"} doubles
-            </h2>
-            <p>Provisional · {confirmed ? 8 : 7} of 10 confirmed matches</p>
-            <progress max="10" value={confirmed ? 8 : 7} />
-            <h3>
-              {confirmed
-                ? "Confirmed · +15 (demo)"
-                : disputed
-                  ? "Disputed · Rating unchanged"
-                  : "Confirm opponent’s score"}
-            </h3>
-            <p>You & Ana 21–18 Ben & Carlo</p>
-            {!confirmed && !disputed && (
+            <ProfileHeader
+              name="Jamie Reyes"
+              area="Makati"
+              left={false}
+              rating={confirmed ? 1527 : 1512}
+              confirmed={confirmed ? 8 : 7}
+            />
+            <details className="facilities">
+              <summary>
+                How to read this rating
+                <ChevronDown />
+              </summary>
+              <p>
+                Your doubles rating is provisional until you have 10 confirmed
+                matches.
+              </p>
+            </details>
+            <Achievements
+              key={"self"}
+              sites={mySites}
+              areas={courts.map((c) => c.area)}
+            />
+            <Tabs
+              options={["Matches", "Hotspots", "Friends"]}
+              current={panel}
+              change={switchPanel}
+            />
+            {panel === 0 && (
               <>
-                <button className="cta" onClick={() => toggle("confirmed")}>
-                  <Check />
-                  Confirm score
-                </button>
-                <button onClick={() => toggle("disputed")}>
-                  <Flag />
-                  Dispute
-                </button>
+                <h3>
+                  {confirmed
+                    ? "Confirmed · +15 (demo)"
+                    : disputed
+                      ? "Disputed · Rating unchanged"
+                      : "Confirm opponent’s score"}
+                </h3>
+                <p>You & Ana 21–18 Ben & Carlo</p>
+                {!confirmed && !disputed && (
+                  <>
+                    <button className="cta" onClick={() => toggle("confirmed")}>
+                      <Check />
+                      Confirm score
+                    </button>
+                    <button onClick={() => toggle("disputed")}>
+                      <Flag />
+                      Dispute
+                    </button>
+                  </>
+                )}
+                {saved
+                  .filter(
+                    (s) =>
+                      s.startsWith("Pending ·") || s.startsWith("Casual ·"),
+                  )
+                  .map((s, i) => (
+                    <p key={i}>{s}</p>
+                  ))}
+                <h3>My events</h3>
+                {events.map(
+                  (g, i) => (g.host || has("joined:" + i)) && game(g, i),
+                )}
+                {!events.some((g, i) => g.host || has("joined:" + i)) && (
+                  <button onClick={() => P("Game finder")}>
+                    <Search />
+                    Browse games
+                  </button>
+                )}
               </>
             )}
-            {saved
-              .filter(
-                (s) => s.startsWith("Pending ·") || s.startsWith("Casual ·"),
-              )
-              .map((s, i) => (
-                <p key={i}>{s}</p>
-              ))}
-            <h3>My events</h3>
-            {events.map((g, i) => (g.host || has("joined:" + i)) && game(g, i))}
-            {!events.some((g, i) => g.host || has("joined:" + i)) && (
-              <button onClick={() => P("Game finder")}>
-                <Search />
-                Browse games
-              </button>
-            )}
-            <h3>My hotspots</h3>
-            {item(
-              courts[0].name,
-              "3 visits · 5 games",
-              () => court(0),
-              <MapPin />,
-            )}
-            {item(
-              courts[1].name,
-              "1 visit · " + (confirmed ? 3 : 2) + " games",
-              () => court(1),
-              <MapPin />,
-            )}
-            <h3>My friends</h3>
-            {!people.some(has) && (
-              <p>Connect with a player to see them here.</p>
-            )}
-            {people.map(
-              (p, i) =>
-                has(p) &&
-                item(
-                  p,
-                  "Play again",
-                  () => {
-                    N(i);
-                    P("Player");
-                  },
-                  <em>{people[i][0]}</em>,
-                ),
+            {panel === 1 && <>{hotspots(mySites)}</>}
+            {panel === 2 && (
+              <>
+                <h3>My friends</h3>
+                {!people.some(has) && (
+                  <p>Connect with a player to see them here.</p>
+                )}
+                {people.map(
+                  (p, i) =>
+                    has(p) &&
+                    item(
+                      p,
+                      "Play again",
+                      () => {
+                        N(i);
+                        P("Player");
+                      },
+                      <Avatar name={people[i]} />,
+                    ),
+                )}
+              </>
             )}
           </>
         )}

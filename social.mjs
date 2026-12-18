@@ -19,6 +19,20 @@ await click("Save review");
 await d.getByText("Clean floors").waitFor();
 await d.getByText("Court leaderboard").evaluate((el) => el.scrollIntoView());
 await snap("rank");
+if (
+  !(await d
+    .locator(".board")
+    .evaluate(
+      (el) =>
+        getComputedStyle(el).boxShadow === "none" &&
+        parseFloat(getComputedStyle(el).paddingTop) >= 20 &&
+        el.scrollWidth <= el.clientWidth + 1,
+    ))
+)
+  throw Error("Leaderboard layout");
+await d.locator(".myStanding").click();
+await d.locator(".identity").getByText("Jamie Reyes").waitFor();
+await d.getByLabel("Back").click();
 const scroll = await d.evaluate((el) => el.scrollTop);
 await d.locator("button.standing").first().click();
 await d.locator("summary").first().click();
@@ -41,7 +55,8 @@ await click("Chat");
 await d.locator("textarea").fill("Meet at the entrance?");
 await d.locator("input[type=file]").setInputFiles("test-results/court.png");
 await d.getByText("Remove photo").waitFor();
-await click("Post");
+await d.getByLabel("Send message").click();
+await d.getByLabel("React", { exact: true }).last().click();
 await d.getByText("🏸").first().click();
 await snap("thread");
 await d.getByLabel("Back").click();
@@ -55,6 +70,6 @@ await click("After-work doubles");
 await click("Chat");
 await d.getByText("Meet at the entrance?").waitFor();
 await d.locator(".posted").waitFor();
-await d.getByLabel("Comment options").click();
-await d.getByLabel("Delete comment").click();
+p.once("dialog", (dialog) => dialog.accept());
+await d.getByLabel("Delete message").click();
 await browser.close();

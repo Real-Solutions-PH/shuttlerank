@@ -36,13 +36,24 @@ await p.getByText("Submit for confirmation").click();
 await p.getByText("Balanced", { exact: true }).click();
 await p.getByText(/Feedback saved/).waitFor();
 await p.getByText("My progress").click();
+await p.locator(".awards summary").click();
+await p.locator(".milestone").getByText("7 / 10", { exact: true }).waitFor();
 await p.getByText("Confirm score").click();
-await p.getByText("1,527 doubles").waitFor();
+await p.locator(".milestone").getByText("8 / 10", { exact: true }).waitFor();
+await p.locator(".stats").getByText("1,527").waitFor();
 await p.keyboard.press("Escape");
 await p.getByText("Players", { exact: true }).click();
 await p.getByText("Ana Reyes").first().click();
 await p.getByText("Connect", { exact: true }).click();
 await p.getByText("Plan a game").click();
+for (const width of [320, 402]) {
+  await p.setViewportSize({ width, height: 844 });
+  const widths = await p
+    .locator("[name=name],[name=time]")
+    .evaluateAll((els) => els.map((e) => e.offsetWidth));
+  if (widths.length !== 2 || widths[0] !== widths[1])
+    throw Error("Event field overflow");
+}
 await p.locator("[name=name]").fill("Sunday rally");
 await p.locator("[name=time]").fill("2030-01-01T16:00");
 await p.locator("form button").click();

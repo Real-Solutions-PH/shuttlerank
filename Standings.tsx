@@ -1,11 +1,16 @@
+import { Avatar } from "./Profile";
 import { ChevronRight } from "lucide-react";
 import { ladder } from "./records";
 
 export function Leaderboard({
   court,
   onPlayer,
+  onMe,
+  rating,
 }: {
   court: number;
+  onMe: () => void;
+  rating: number;
   onPlayer: (id: number) => void;
 }) {
   const compare = (a: Entry, b: Entry) =>
@@ -34,6 +39,7 @@ export function Leaderboard({
         aria-label={`Rank ${rank}, ${r.name}, rating ${r.rating}, ${r.count} games, ${r.visits} visits`}
       >
         <strong>{rank}</strong>
+        <Avatar name={r.name} />
         <span>{r.name}</span>
         <b>{r.rating.toLocaleString("en-US")}</b>
         <div>
@@ -51,15 +57,16 @@ export function Leaderboard({
     <section className="board">
       <h2>Court leaderboard</h2>
       <p>Doubles rating · Played here in the last 60 days</p>
+      <button className="myStanding" onClick={onMe}>
+        <Avatar name="Jamie Reyes" />
+        <span>
+          Jamie Reyes · You<small>Provisional · Unranked</small>
+        </span>
+        <b>{rating.toLocaleString("en-US")}</b>
+        <ChevronRight />
+      </button>
       {podium && <div className="podium">{rows.slice(0, 3)}</div>}
       {rows.slice(podium ? 3 : 0)}
-      <details>
-        <summary>How rankings work</summary>
-        <p>
-          Higher doubles ratings rank first. Equal ratings are sorted by games
-          played here, then wins here. Players still tied share a rank.
-        </p>
-      </details>
     </section>
   );
 }

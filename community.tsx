@@ -1,3 +1,6 @@
+import { Avatar } from "./Profile";
+import { useRef, useLayoutEffect } from "react";
+import { SmilePlus } from "lucide-react";
 import { useState } from "react";
 import { Camera, Send, Star, Trash2 } from "lucide-react";
 
@@ -132,7 +135,13 @@ export function Reviews({ id, refresh }: { id: number; refresh: () => void }) {
     </>
   );
 }
-type Post = { who: string; text: string; image?: string; reactions: string[] };
+type Post = {
+  sent?: number;
+  who: string;
+  text: string;
+  image?: string;
+  reactions: string[];
+};
 async function thumbnail(file: File) {
   const img = new Image(),
     url = URL.createObjectURL(file);
@@ -152,24 +161,48 @@ async function thumbnail(file: File) {
 export function Discussion({
   session,
   host,
+  guest,
 }: {
   session: number;
   host: string;
+  guest?: string;
 }) {
   const key = "discussion:" + session;
-  const [posts, set] = useState<Post[]>(
-    () =>
-      JSON.parse(localStorage.getItem(key) || "null") ||
-      (host === "You"
-        ? []
-        : [
-            {
-              who: host,
-              text: "Meet by the front desk 10 minutes before we start. Who’s bringing shuttles?",
-              reactions: [],
-            },
-          ]),
-  );
+  const [posts, set] = useState<Post[]>(() => {
+    const existing = localStorage.getItem(key);
+    if (existing) return JSON.parse(existing);
+    if (host === "You") return [];
+    const now = Date.now();
+    const seed: Post[] = [
+      {
+        who: host,
+        text: "Let’s meet at the front desk 10 minutes early. Who can bring shuttles?",
+        sent: now - 900000,
+        reactions: [],
+      },
+    ];
+    if (guest)
+      seed.unshift({
+        who: guest,
+        text: "I’ll bring a tube. Are we warming up first?",
+        sent: now - 600000,
+        reactions: [],
+      });
+    if (guest)
+      seed.unshift({
+        who: host,
+        text: "Yes, we’ll warm up in pairs before the first game.",
+        sent: now - 300000,
+        reactions: [],
+      });
+    return seed;
+  });
+  const thread = useRef<HTMLDivElement>(null);
+  const [reacting, pick] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = thread.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [posts.length]);
   const [text, type] = useState(""),
     [photo, attach] = useState(""),
     [message, notify] = useState("");
@@ -185,30 +218,124 @@ export function Discussion({
     }
   }
   return (
-    <>
-      <p>Event comments · Saved only on this device</p>
+    <div className="chat">
+      <div
+        className="thread"
+        ref={thread}
+        role="log"
+        aria-label="Event messages"
+      >
+        {!posts.length && <p>Start the conversation with your group.</p>}
+        {posts.map((_, position) => {
+          const i = posts.length - 1 - position,
+            post = posts[i],
+            mine = post.who === "You";
+          return (
+            <article key={post.sent ?? i} className={mine ? "mine" : ""}>
+              {!mine && <Avatar name={post.who} />}
+              <div className="bubble">
+                <div className="byline">
+                  <b>{post.who}</b>
+                  {post.sent && (
+                    <time>
+                      {new Date(post.sent).toLocaleString("en-PH", {
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                    </time>
+                  )}
+                </div>
+                {post.image && (
+                  <img
+                    className="posted"
+                    src={post.image}
+                    alt="Event attachment"
+                    onLoad={() => {
+                      if (!i && thread.current)
+                        thread.current.scrollTop = thread.current.scrollHeight;
+                    }}
+                  />
+                )}
+                {post.text && <p>{post.text}</p>}
+                <div className="tools">
+                  <button
+                    aria-label="React"
+                    aria-expanded={reacting === i}
+                    onClick={() => pick(reacting === i ? null : i)}
+                  >
+                    <SmilePlus />
+                    {post.reactions.join(" ")}
+                  </button>
+                  {mine && (
+                    <button
+                      aria-label="Delete message"
+                      onClick={() => {
+                        if (window.confirm("Delete this message?")) {
+                          pick(null);
+                          save(posts.filter((_, j) => i !== j));
+                        }
+                      }}
+                    >
+                      <Trash2 />
+                    </button>
+                  )}
+                </div>
+                {reacting === i && (
+                  <div className="reactions">
+                    {["👍", "❤️", "🏸", "🔥"].map((r) => (
+                      <button
+                        aria-pressed={post.reactions.includes(r)}
+                        key={r}
+                        onClick={() =>
+                          save(
+                            posts.map((p, j) =>
+                              i !== j
+                                ? p
+                                : {
+                                    ...p,
+                                    reactions: p.reactions.includes(r)
+                                      ? p.reactions.filter((v) => v !== r)
+                                      : [...p.reactions, r],
+                                  },
+                            ),
+                          )
+                        }
+                      >
+                        {r}
+                        {post.reactions.includes(r) ? " 1" : ""}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
       <form
         onSubmit={(ev) => {
           ev.preventDefault();
           if (
             (photo || text.trim()) &&
             save([
-              { text: text.trim(), image: photo, who: "You", reactions: [] },
+              {
+                text: text.trim(),
+                image: photo,
+                who: "You",
+                sent: Date.now(),
+                reactions: [],
+              },
               ...posts,
             ])
           ) {
             attach("");
             type("");
+            pick(null);
           }
         }}
       >
-        <textarea
-          aria-label="Comment"
-          placeholder="Ask a question or share a photo"
-          value={text}
-          maxLength={700}
-          onChange={(ev) => type(ev.target.value)}
-        />
         {photo && (
           <button type="button" onClick={() => attach("")}>
             <img width="50" src={photo} alt="Attachment" />
@@ -218,7 +345,7 @@ export function Discussion({
         <div className="compose">
           <label>
             <Camera />
-            Photo
+
             <input
               aria-label="Photo"
               type="file"
@@ -236,59 +363,25 @@ export function Discussion({
               }}
             />
           </label>
-          <button className="cta" disabled={!photo && !text.trim()}>
+          <textarea
+            aria-label="Message"
+            rows={1}
+            placeholder="Message"
+            value={text}
+            maxLength={700}
+            onChange={(ev) => type(ev.target.value)}
+          />
+
+          <button
+            aria-label="Send message"
+            className="cta"
+            disabled={!photo && !text.trim()}
+          >
             <Send />
-            Post
           </button>
         </div>
       </form>
       {message && <p role="alert">{message}</p>}
-      {posts.map((post, i) => (
-        <div className="note" key={i}>
-          {post.who === "You" && (
-            <details className="postMenu">
-              <summary aria-label="Comment options">•••</summary>
-              <button
-                aria-label="Delete comment"
-                onClick={() => save(posts.filter((_, j) => i !== j))}
-              >
-                <Trash2 />
-                Delete comment
-              </button>
-            </details>
-          )}
-          <strong>{post.who}</strong>
-          <p>{post.text}</p>
-          {post.image && (
-            <img className="posted" src={post.image} alt="Event attachment" />
-          )}
-          <div className="reactions">
-            {["👍", "❤️", "🏸", "🔥"].map((r) => (
-              <button
-                aria-pressed={post.reactions.includes(r)}
-                key={r}
-                onClick={() =>
-                  save(
-                    posts.map((p, j) =>
-                      i !== j
-                        ? p
-                        : {
-                            ...p,
-                            reactions: p.reactions.includes(r)
-                              ? p.reactions.filter((v) => v !== r)
-                              : [...p.reactions, r],
-                          },
-                    ),
-                  )
-                }
-              >
-                {r}
-                {post.reactions.includes(r) ? " 1" : ""}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
-    </>
+    </div>
   );
 }
