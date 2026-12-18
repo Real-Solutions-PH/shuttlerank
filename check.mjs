@@ -48,16 +48,28 @@ await p.getByText("Players", { exact: true }).click();
 await p.getByText("Ana Reyes").first().click();
 await p.getByText("Connect", { exact: true }).click();
 await p.getByText("Plan a game").click();
+await p.locator("[name=time]").fill("2030-01-01T16:00");
 for (const width of [320, 402]) {
   await p.setViewportSize({ width, height: 844 });
   const widths = await p
     .locator("[name=name],[name=time]")
     .evaluateAll((els) => els.map((e) => e.offsetWidth));
+  await p.locator(".eventTime").evaluate((el) => {
+    const css = getComputedStyle(el);
+    if (
+      Math.abs(
+        parseFloat(css.paddingTop) * 2 +
+          parseFloat(css.lineHeight) -
+          el.clientHeight,
+      ) > 1
+    )
+      throw Error("Start time alignment");
+  });
+  await p.screenshot({ path: "test-results/start-time-" + width + ".png" });
   if (widths.length !== 2 || widths[0] !== widths[1])
     throw Error("Event field overflow");
 }
 await p.locator("[name=name]").fill("Sunday rally");
-await p.locator("[name=time]").fill("2030-01-01T16:00");
 await p.locator("form button").click();
 await p.getByText("Sunday rally").first().waitFor();
 await p.reload();
