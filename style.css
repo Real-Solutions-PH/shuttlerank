@@ -7,14 +7,14 @@ input,
 select,
 dialog {
   font:
-    500 15px "DM Sans Variable",
+    500 15px "Archivo Variable",
     sans-serif;
-  color: #102f2b;
+  color: #161c22;
 }
 body {
-  --pine: #064d3e;
+  --pine: #161c22;
   --line: #dfe6e4;
-  --lime: #c6fa62;
+  --lime: #c9fa46;
 }
 button,
 header,
@@ -72,13 +72,13 @@ nav button {
   padding-top: 3px;
 }
 nav .active {
-  border-color: #008459;
-  color: #00664c;
+  border-color: #161c22;
+  color: #161c22;
 }
 .cta,
 .cta:hover {
   background: var(--lime);
-  color: #103c29;
+  color: #161c22;
   height: 43px;
 }
 .cta:hover {
@@ -87,7 +87,7 @@ nav .active {
 .avatar,
 em {
   border-radius: 100%;
-  background: #dceee7;
+  background: #ced8ff;
   width: 42px;
   height: 42px;
   justify-content: center;
@@ -143,8 +143,8 @@ select {
   min-height: 35px;
 }
 .chips [aria-pressed="true"] {
-  background: #def6e6;
-  border-color: #168162;
+  background: #ced8ff;
+  border-color: #161c22;
 }
 i {
   display: block;
@@ -237,7 +237,7 @@ article {
 .pin b {
   background: var(--pine);
   color: white;
-  font: 800 15px "DM Sans Variable";
+  font: 800 15px "Archivo Variable";
   border: 2px solid white;
   border-radius: 22px;
   justify-content: center;
@@ -261,7 +261,7 @@ article {
 .full i {
   background: #c7cccc;
 }
-.pin:hover {
+.pin:hover b {
   scale: 1.09;
 }
 .locate,
@@ -525,9 +525,9 @@ main {
   margin: 14px 0 20px;
   border-radius: 16px;
   background:
-    linear-gradient(95deg, #04392f 16%, #04392fe6 49%, #04392f11),
+    linear-gradient(95deg, #161c22 16%, #161c22e6 49%, #161c2211),
     url("/arena.svg") right 58%/64% auto no-repeat,
-    #04392f;
+    #161c22;
   color: white;
   display: grid;
   align-content: center;
@@ -575,7 +575,7 @@ label.solo {
 }
 .fit {
   padding: 16px;
-  background: #eff7f1;
+  background: #f1f3ee;
   border-radius: 14px;
 }
 .fit p {
@@ -593,4 +593,221 @@ dialog .row small {
 }
 dialog em {
   flex: none;
+}
+button,
+input,
+select,
+.search,
+.art,
+.fit,
+.poster,
+.chips button,
+.finder {
+  border-radius: 5px;
+}
+header {
+  background: #161c22;
+  color: white;
+}
+.brand {
+  color: white;
+  font-style: italic;
+  letter-spacing: -1px;
+  text-transform: uppercase;
+  font-weight: 900;
+  font-size: 21px;
+  gap: 2px;
+}
+.brand img {
+  width: 32px;
+}
+.avatar {
+  color: #161c22;
+  background: #ced8ff;
+  border-radius: 50%;
+}
+nav button {
+  color: #667078;
+}
+@media (min-width: 921px) {
+  nav button {
+    color: white;
+  }
+  nav .active {
+    color: #c9fa46;
+    border-color: #c9fa46;
+  }
+  nav button:hover {
+    background: #282f37;
+  }
+}
+@media (max-width: 920px) {
+  .brand {
+    font-size: 17px;
+  }
+  nav .active {
+    background: #f1f3ee;
+  }
+}
+@media (max-width: 390px) {
+  header {
+    gap: 5px;
+    padding-inline: 7px;
+  }
+  .brand {
+    font-size: 15px;
+  }
+  .brand img {
+    width: 27px;
+  }
+  header .cta {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+}
+dialog {
+  padding-top: 0;
+  max-height: 90dvh;
+}
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: white;
+  padding: 10px 0;
+  border-bottom: 1px solid #e1e5e8;
+}
+.top b {
+  margin-right: auto;
+}
+.top button {
+  font-size: 22px;
+}
+.segments,
+.stars,
+.compose,
+.duo,
+.reactions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.segments {
+  background: #f1f3ee;
+  padding: 4px;
+  border-radius: 7px;
+  margin: 14px 0;
+}
+dialog .segments button,
+dialog .stars button,
+dialog .reactions button,
+dialog .compose button {
+  margin: 0;
+  padding: 0 5px;
+  flex: 1;
+  min-height: 44px;
+  font-size: 14px;
+}
+.segments [aria-pressed="true"] {
+  background: #161c22;
+  color: #c9fa46;
+}
+.note,
+.history details {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.note p {
+  white-space: pre-wrap;
+  font-size: 16px;
+  color: #39444d;
+  margin: 9px 0;
+}
+textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+  border: 1px solid #bec6cf;
+  min-height: 78px;
+  padding: 12px;
+  border-radius: 5px;
+}
+.compose label {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  min-height: 44px;
+  border: 1px solid #bec6cf;
+  border-radius: 5px;
+}
+.compose input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  height: 100%;
+  margin: 0;
+}
+.compose label:focus-within {
+  outline: 2px solid black;
+}
+.posted {
+  width: 100%;
+  max-height: 45vh;
+  object-fit: contain;
+}
+.reactions button {
+  background: #f1f3ee;
+}
+.reactions button[aria-pressed="true"] {
+  background: #ced8ff;
+}
+.duo {
+  justify-content: space-between;
+  padding: 8px 0;
+}
+.duo strong {
+  font-weight: 700;
+  font-size: 16px;
+  background: #ced8ff;
+  padding: 7px;
+}
+.history {
+  max-height: 30vh;
+  overflow: auto;
+  margin-bottom: 10px;
+}
+.history summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+.history b {
+  display: inline-block;
+  min-width: 46%;
+  font-size: 16px;
+}
+.stars {
+  margin-bottom: 10px;
+}
+button:disabled {
+  opacity: 0.55;
+}
+.poster b {
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  font-size: 24px;
+}
+dialog .row {
+  padding: 12px 0;
+}
+dialog .row span {
+  flex: 1;
+}
+dialog .row svg:last-child {
+  margin-left: auto;
 }

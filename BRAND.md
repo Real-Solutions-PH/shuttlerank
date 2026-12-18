@@ -1,19 +1,19 @@
-# ShuttleRank
+# ShuttleRank · Pace
 **Find your game. Meet your next doubles partner.**
 
 For people who want to play badminton but need a court, a partner or a regular group, ShuttleRank helps them find nearby games at their level and build a habit of playing together.
 
 ## Identity
-The shuttle in flight makes the app easy to spot. Give the mark space equal to one feather. Use pine on white for everyday navigation and lime on pine for the launcher. The two indoor court illustrations represent the shared destination. They are illustrations, never evidence that a venue has a particular facility.
+The three ascending Pace strokes make the app easy to spot. Give the mark space equal to one stroke. Use graphite on white for everyday navigation and lime on graphite for the launcher. The two indoor court illustrations represent the shared destination. They are illustrations, never evidence that a venue has a particular facility.
 
 | Token | Value | Role |
 |---|---|---|
-| Pine | #064D3E | Map pins, wordmark and primary navigation |
-| Lime | #C6FA62 | Actions and highlights on pine |
-| Ink | #102F2B | Names and scores |
+| Graphite | #161C22 | Map pins, wordmark and primary navigation |
+| Lime | #C9FA46 | Actions and highlights on graphite |
+| Ink | #161C22 | Names and scores |
 | White | #FFFFFF | Information and form surfaces |
 
-DM Sans headings use heavy weight. Keep fees and times in sentence case. Use reassuring, specific language. “Come on your own. Partners rotate after each game.” gives a first-timer a clear picture of arrival.
+Archivo headings use heavy weight. Keep fees and times in sentence case. Use reassuring, specific language. “Come on your own. Partners rotate after each game.” gives a first-timer a clear picture of arrival.
 
 ## Journeys
 | Priority | First decision | Next step | Outcome |

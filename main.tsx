@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/archivo";
 import {
   MapPinned,
   CalendarDays,
@@ -68,40 +68,59 @@ const courts = [
   price: [350, 450, 300, 400, 250, 320, 380, 300, 350, 280, 420, 360][i],
   free: [3, 2, 4, 0, 1, 3, 2, 4, 0, 2, 1, 2][i],
 }));
-const people = [
-  "Ana Reyes",
-  "Ben Santos",
-  "Carlo Lim",
-  "Bea Cruz",
-  "Nico Tan",
-  "Jo Garcia",
-];
+import { players as people, records, ladder } from "./records";
+import { day, Discussion, Reviews, ratings, Tabs } from "./community";
 const groups = [
   "Makati Rally Club",
   "BGC Shuttlers",
   "Weekend Smashers",
   "Pasig Open Play",
 ];
-const initial = [
-  "After-work doubles",
-  "Beginner social",
-  "Friday night rally",
-  "Sunday doubles",
-].map((name, id) => ({
-  name,
-  id,
-  time: ["Today · 6 PM", "Tomorrow · 5 PM", "Friday · 7 PM", "Sunday · 9 AM"][
-    id
-  ],
-  host: false,
-  ranked: id === 0 || id === 2,
-  fee: [300, 250, 350, 280][id],
-  solo: id !== 3,
-  capacity: [8, 12, 8, 12][id],
-  attending: [6, 8, 7, 6][id],
-  friend: "",
-  level: ["All levels", "Beginner", "Intermediate", "All levels"][id],
-}));
+function schedule(days: number, hour: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(hour, 0, 0, 0);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+}
+const initial = Array.from({ length: 36 }, (_, i) => {
+  const id = i % 12,
+    round = Math.floor(i / 12);
+  const start = schedule(1 + round * 2 + (id % 2), [18, 10, 16][round]);
+  return {
+    id,
+    name:
+      [
+        "After-work doubles",
+        "Beginner social",
+        "Evening rally",
+        "Social doubles",
+      ][i] ||
+      courts[id].name + [" doubles", " morning rally", " social"][round],
+    start,
+    time: displayTime(start),
+    host: false,
+    ranked: i === 0 || i === 2 || round === 2,
+    fee: [300, 250, 350, 280][id % 4],
+    solo: i !== 3,
+    capacity: 12,
+    attending: 6 + (i % 3),
+    friend: "",
+    level:
+      ["All levels", "Beginner", "Intermediate", "All levels"][i] ||
+      ["All levels", "Beginner", "Intermediate"][round],
+  };
+});
+function displayTime(value: string) {
+  return new Date(value).toLocaleString("en-PH", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 const tabs = ["Courts", "Events & groups", "Players"];
 const home: L.LatLngTuple = [14.569, 121.041];
 function App() {
@@ -110,20 +129,60 @@ function App() {
   const [result, record] = useState("");
   const [solo, soloOnly] = useState(true);
 
+  const [balance, rateBalance] = useState(-1);
   const [friend, setFriend] = useState("");
   const [tab, T] = useState(0),
     [q, Q] = useState(""),
     [filter, F] = useState(false),
     [cheap, C] = useState(false),
-    [page, P] = useState(""),
+    [page, setPage] = useState(""),
     [id, I] = useState(0),
     [event, E] = useState(0),
     [index, N] = useState(0),
     [bounds, B] = useState<L.LatLngBounds>(),
     [failed, H] = useState(false);
-  const [events, A] = useState<typeof initial>(
-    () => JSON.parse(localStorage.events || "null") || initial,
-  );
+  const [panel, switchPanel] = useState(0);
+  const [, refresh] = useState(0);
+  const stack = useRef<
+    { page: string; panel: number; id: number; index: number; event: number }[]
+  >([]);
+  function P(next: string) {
+    if (!next) stack.current = [];
+    else if (
+      page &&
+      [
+        "Player",
+        "Court details",
+        "Event",
+        "Group",
+        "My profile",
+        "Game finder",
+      ].includes(page)
+    )
+      stack.current.push({ page, panel, id, index, event });
+    switchPanel(0);
+    setPage(next);
+    dialog.current?.scrollTo(0, 0);
+  }
+  function back() {
+    const prev = stack.current.pop();
+    if (!prev) return P("");
+    I(prev.id);
+    N(prev.index);
+    E(prev.event);
+    switchPanel(prev.panel);
+    setPage(prev.page);
+    dialog.current?.scrollTo(0, 0);
+  }
+  const [events, A] = useState<typeof initial>(() => [
+    ...initial,
+    ...JSON.parse(localStorage.events || "[]")
+      .filter((g: (typeof initial)[number]) => g.host)
+      .map((g: (typeof initial)[number]) => {
+        const start = g.start || g.time.replace(" · ", "T");
+        return { ...g, start, time: displayTime(start) };
+      }),
+  ]);
   const [saved, S] = useState<string[]>(() =>
     JSON.parse(localStorage.actions || "[]"),
   );
@@ -137,14 +196,14 @@ function App() {
   }, [events, saved]);
   useEffect(() => {
     const handle = NativeApp.addListener("backButton", () => {
-      if (page) P("");
+      if (page) back();
       else if (tab) T(0);
       else NativeApp.minimizeApp();
     });
     return () => {
       void handle.then((h) => h.remove());
     };
-  }, [page, tab]);
+  }, [page, tab, panel, index, id, event]);
   const [loading, setLoading] = useState(true);
   const map = useRef<L.Map | null>(null),
     dialog = useRef<HTMLDialogElement>(null);
@@ -257,7 +316,41 @@ function App() {
       ? [i]
       : [],
   );
-  const joined = has(e.name + e.time);
+  const joined = has("joined:" + event);
+  const profile = records[index],
+    review = ratings(id);
+  const openPlayer = (i: number) => {
+    N(i);
+    P("Player");
+  };
+  const attendees = Array.from(
+    { length: e.host ? 0 : e.attending },
+    (_, i) => (e.id + i) % people.length,
+  );
+  const lineup = attendees.length ? attendees.slice(0, 3) : [0, 1, 2];
+  const first = (i: number) => people[i].split(" ")[0];
+  const mine = confirmed ? 1527 : 1512;
+  const plans = lineup
+    .map((partner) => {
+      const opponents = lineup.filter((n) => n !== partner);
+      const gap =
+        Math.abs(
+          mine +
+            records[partner].rating -
+            records[opponents[0]].rating -
+            records[opponents[1]].rating,
+        ) / 2;
+      return { partner, opponents, gap };
+    })
+    .sort((a, b) => a.gap - b.gap);
+  const { partner, opponents, gap } = plans[0];
+  const teams = ["You & " + first(partner), opponents.map(first).join(" & ")];
+  const upcoming = events
+    .flatMap((g, i) =>
+      g.id === id && new Date(g.start).getTime() > Date.now() ? [i] : [],
+    )
+    .sort((a, b) => events[a].start.localeCompare(events[b].start));
+
   function item(name: string, sub: string, click: () => void, art: any) {
     return (
       <button className="row" key={name + sub} onClick={click}>
@@ -286,7 +379,7 @@ function App() {
         I(g.id);
         P("Event");
       },
-      <em>{has(g.name + g.time) || g.host ? <Check /> : <CalendarDays />}</em>,
+      <em>{has("joined:" + i) || g.host ? <Check /> : <CalendarDays />}</em>,
     );
   }
   function action(key: string, label: string) {
@@ -310,9 +403,7 @@ function App() {
     <>
       <header>
         <div className="brand">
-          <svg width="36" height="36" viewBox="0 0 40 40" fill="currentColor">
-            <path d="M4 20 12 3 18 4 14 21zm13 2L22 3l7 3-9 18zm6 3L33 8l5 6-12 14zM3 23l19 7C15 44-3 35 3 23" />
-          </svg>
+          <img width="34" src="/pace.svg" alt="" />
           ShuttleRank
         </div>
         <nav>
@@ -399,7 +490,7 @@ function App() {
                     <span>
                       <strong>{a.name}</strong>
                       <small>
-                        {a.area} · ₱{a.price}/hr
+                        ★ {ratings(i).mean} · {a.area} · ₱{a.price}/hr
                       </small>
                       <small className={a.free ? "green" : ""}>
                         {a.free
@@ -448,12 +539,12 @@ function App() {
                   match(p + " " + courts[i].area) &&
                   item(
                     p,
-                    courts[i].area + " · " + (1540 - i * 14) + " doubles",
+                    courts[i].area + " · " + records[i].rating + " doubles",
                     () => {
                       N(i);
                       P("Player");
                     },
-                    <em>{p[0]}</em>,
+                    <em>{people[i][0]}</em>,
                   ),
               )}
             <div className="hint">
@@ -494,7 +585,12 @@ function App() {
       </main>
       <dialog aria-label={page} ref={dialog} onCancel={() => P("")}>
         <div className="top">
-          {page}
+          {stack.current.length > 0 && (
+            <button onClick={back} aria-label="Back">
+              ←
+            </button>
+          )}
+          <b>{page}</b>
           <button aria-label="Close" onClick={() => P("")}>
             <X />
           </button>
@@ -570,24 +666,75 @@ function App() {
           <>
             <div className="poster">
               <b>{c.name}</b>
-              <span>{c.area}</span>
+              <span>
+                ★ {review.mean} · {review.reviews.length} reviews · {c.area}
+              </span>
             </div>
-            <p>
-              {c.area} · ₱{c.price} per hour
-            </p>
-            <b>{c.free ? c.free + " available now" : "Fully booked now"}</b>
-            <h3>Upcoming events</h3>
-            {events.some((g) => g.id === id) ? (
-              events.map((g, i) => g.id === id && game(g, i))
-            ) : (
-              <p>No events scheduled yet.</p>
-            )}
-            <button className="cta" onClick={() => P("Create event")}>
+            <div className="duo">
+              <b>₱{c.price} / hour</b>
+              <strong>
+                {c.free ? c.free + " available now" : "Fully booked"}
+              </strong>
+            </div>
+            <button
+              className="cta"
+              onClick={() => {
+                setFriend("");
+                P("Create event");
+              }}
+            >
               <Plus />
-              Create event
+              Schedule an event
             </button>
+            <Tabs
+              options={["Schedule", "Top players", "Reviews"]}
+              current={panel}
+              change={switchPanel}
+            />
+            {panel === 0 && (
+              <>
+                <h3>Upcoming events</h3>
+                {upcoming.map((i) => game(events[i], i))}
+                {!upcoming.length && <p>No upcoming games.</p>}
+              </>
+            )}
+            {panel === 1 && (
+              <>
+                <h3>Court leaderboard</h3>
+                <p>Players by doubles rating · Past 60 days</p>
+                {ladder
+                  .filter((r) => r.sites.some((s) => s.court === id))
+                  .sort(
+                    (a, b) =>
+                      b.rating - a.rating ||
+                      b.sites.find((s) => s.court === id)!.count -
+                        a.sites.find((s) => s.court === id)!.count,
+                  )
+                  .map((r, i) => {
+                    const site = r.sites.find((s) => s.court === id)!;
+                    return item(
+                      r.name,
+                      r.rating +
+                        " pts · " +
+                        site.visits +
+                        (site.visits === 1 ? " visit · " : " visits · ") +
+                        site.count +
+                        " games",
+                      () => openPlayer(r.id),
+                      <em>#{i + 1}</em>,
+                    );
+                  })}
+              </>
+            )}
+            {panel === 2 && (
+              <Reviews key={id} id={id} refresh={() => refresh((n) => n + 1)} />
+            )}
             <button
               onClick={() => {
+                Q("");
+                T(0);
+                C(false);
+                F(false);
                 map.current?.setView(c.pos, 15);
                 P("");
               }}
@@ -606,7 +753,8 @@ function App() {
                 ...events,
                 {
                   name: String(f.get("name")),
-                  time: String(f.get("time")).replace("T", " · "),
+                  start: String(f.get("time")),
+                  time: displayTime(String(f.get("time"))),
                   id,
                   host: true,
                   ranked: f.has("ranked"),
@@ -723,91 +871,149 @@ function App() {
             <p>
               {e.time} · {e.level}
             </p>
-            <p>
+            <button className="row" onClick={() => court(e.id)}>
+              <MapPin />
               {c.name}, {c.area}
-            </p>
-            <div className="fit">
-              <strong>
-                {joined
-                  ? "You're in!"
-                  : e.host
-                    ? "You're hosting"
-                    : e.solo
-                      ? "Come on your own"
-                      : "Bring a partner"}
-              </strong>
-              <p>
-                {e.solo
-                  ? "Partners rotate after each game."
-                  : "Pairs play together."}{" "}
-                {e.ranked
-                  ? "Only confirmed scores count toward your rating."
-                  : "Your rating stays the same."}
-              </p>
-              {e.capacity && (
-                <b>
-                  {e.capacity - e.attending - Number(joined)} spots left ·{" "}
-                  {e.attending + Number(joined)} of {e.capacity} playing
-                </b>
-              )}
-            </div>
-            {!e.host && (
-              <button
-                className="row"
-                onClick={() => {
-                  N(event);
-                  P("Group");
-                }}
-              >
-                <Users />
-                {groups[event]}
-                <ChevronRight />
-              </button>
-            )}
-            {e.friend && (
-              <p>Invitation ready for {e.friend}. Copy it to share.</p>
-            )}
-            {!e.host && action(e.name + e.time, "Join event")}
-            <button
-              onClick={async (ev) => {
-                const b = ev.currentTarget;
-                const invitation = [
-                  e.name,
-                  e.time,
-                  c.name,
-                  c.area,
-                  e.level,
-                  e.ranked ? "Ranked" : "Casual",
-                  e.solo ? "Solo welcome" : "Bring a partner",
-                  e.fee ? "₱" + e.fee + " per player" : "Free",
-                  "ShuttleRank demo",
-                ].join(" • ");
-                const message =
-                  (e.friend ? "Hi " + e.friend + "! " : "") + invitation;
-                try {
-                  await navigator.clipboard.writeText(message);
-                  b.innerText = "Invitation copied";
-                } catch {
-                  window.prompt("Copy this invitation", message);
-                }
-              }}
-            >
-              <Copy />
-              Copy invitation
+              <ChevronRight />
             </button>
-            {(e.host || has(e.name + e.time)) && (
-              <button onClick={() => P("Court queue")}>
-                <Users />
-                Check in & view queue
-              </button>
+            <Tabs
+              options={[
+                "Details",
+                "People (" + (e.attending + Number(joined)) + ")",
+                "Chat",
+              ]}
+              current={panel}
+              change={switchPanel}
+            />
+            {panel === 1 && (
+              <>
+                {(e.host || joined) &&
+                  item(
+                    "Jamie Reyes",
+                    e.host ? "You · Host" : "You",
+                    () => P("My profile"),
+                    <em>JR</em>,
+                  )}
+                {attendees.map((n, i) =>
+                  item(
+                    people[n],
+                    (i === 0 ? "Host · " : "") + records[n].rating + " doubles",
+                    () => openPlayer(n),
+                    <em>{people[n][0]}</em>,
+                  ),
+                )}
+              </>
+            )}
+            {panel === 2 && (
+              <Discussion
+                key={event}
+                session={event}
+                host={e.host ? "You" : people[attendees[0]]}
+              />
+            )}
+            {panel === 0 && (
+              <>
+                <div className="fit">
+                  <strong>
+                    {joined
+                      ? "You're in!"
+                      : e.host
+                        ? "You're hosting"
+                        : e.solo
+                          ? "Come on your own"
+                          : "Bring a partner"}
+                  </strong>
+                  <p>
+                    {e.solo
+                      ? "Partners rotate after each game."
+                      : "Pairs play together."}{" "}
+                    {e.ranked
+                      ? "Only confirmed scores count toward your rating."
+                      : "Your rating stays the same."}
+                  </p>
+                  {e.capacity && (
+                    <b>
+                      {e.capacity - e.attending - Number(joined)} spots left ·{" "}
+                      {e.attending + Number(joined)} of {e.capacity} playing
+                    </b>
+                  )}
+                </div>
+                {event < groups.length && (
+                  <button
+                    className="row"
+                    onClick={() => {
+                      N(event);
+                      P("Group");
+                    }}
+                  >
+                    <Users />
+                    {groups[event]}
+                    <ChevronRight />
+                  </button>
+                )}
+                {e.friend && (
+                  <p>Invitation ready for {e.friend}. Copy it to share.</p>
+                )}
+                {!e.host && action("joined:" + event, "Join event")}
+                <button
+                  onClick={async (ev) => {
+                    const b = ev.currentTarget;
+                    const invitation = [
+                      e.name,
+                      e.time,
+                      c.name,
+                      c.area,
+                      e.level,
+                      e.ranked ? "Ranked" : "Casual",
+                      e.solo ? "Solo welcome" : "Bring a partner",
+                      e.fee ? "₱" + e.fee + " per player" : "Free",
+                      "ShuttleRank demo",
+                    ].join(" • ");
+                    const message =
+                      (e.friend ? "Hi " + e.friend + "! " : "") + invitation;
+                    try {
+                      await navigator.clipboard.writeText(message);
+                      b.innerText = "Invitation copied";
+                    } catch {
+                      window.prompt("Copy this invitation", message);
+                    }
+                  }}
+                >
+                  <Copy />
+                  Copy invitation
+                </button>
+                {e.host && (
+                  <p>
+                    Waiting for three more players to suggest doubles teams.
+                  </p>
+                )}
+                {joined && (
+                  <button onClick={() => P("Court queue")}>
+                    <Users />
+                    Check in & view queue
+                  </button>
+                )}
+              </>
             )}
           </>
         )}
         {page === "Court queue" && (
           <>
             <h1>Court 1</h1>
-            <p>Up next · You & Ana vs Ben & Carlo</p>
-            <p>Simulated doubles lineup</p>
+            <p>{teams.join(" vs ")}</p>
+            <div className="fit">
+              <strong>Suggested teams · {gap} point gap</strong>
+              <p>
+                Closest average rating of three pairings. Experimental, using
+                demo results and your provisional rating.
+              </p>
+              {lineup.map((i) => (
+                <p key={i}>
+                  {first(i)} · {records[i].rating} from{" "}
+                  {records[i].history.length} games
+                </p>
+              ))}
+            </div>
             <button className="cta" onClick={() => P("Record game")}>
               <Plus />
               Record game
@@ -819,8 +1025,8 @@ function App() {
             onSubmit={(ev) => {
               ev.preventDefault();
               const data = new FormData(ev.currentTarget);
-              const a = Number(data.get("You & Ana")),
-                b = Number(data.get("Ben & Carlo"));
+              const a = Number(data.get(teams[0])),
+                b = Number(data.get(teams[1]));
               if (
                 Math.max(a, b) !==
                 Math.min(30, Math.max(21, Math.min(a, b) + 2))
@@ -836,10 +1042,11 @@ function App() {
                 e.name;
               S([...saved, line]);
               record(line);
+              rateBalance(-1);
               P("Game recap");
             }}
           >
-            {["You & Ana", "Ben & Carlo"].map((t) => (
+            {teams.map((t) => (
               <label key={t}>
                 {t}
                 <input name={t} type="number" min="0" max="30" required />
@@ -862,27 +1069,49 @@ function App() {
                 ? "Waiting for your opponents to confirm. Your rating hasn’t changed."
                 : "Saved to your history. Casual games don't affect your rating."}
             </p>
+            <h3>How did the game feel?</h3>
+            <Tabs
+              options={["Too easy", "Balanced", "Too hard"]}
+              current={balance}
+              change={(n) => {
+                rateBalance(n);
+                localStorage.setItem(
+                  "balance:" + event + ":" + saved.length,
+                  JSON.stringify({
+                    result,
+                    teams,
+                    gap,
+                    feedback: ["easy", "balanced", "hard"][n],
+                  }),
+                );
+              }}
+            />
+            {balance >= 0 && (
+              <p role="status">
+                Feedback saved on this device. Your rating stays the same.
+              </p>
+            )}
             <h3>Play together again</h3>
-            {people.slice(0, 3).map((p, i) =>
+            {lineup.map((i) =>
               item(
-                p,
-                has(p) ? "Connected" : "View player",
+                people[i],
+                has(people[i]) ? "Connected" : "View player",
                 () => {
                   N(i);
                   P("Player");
                 },
-                <em>{p[0]}</em>,
+                <em>{people[i][0]}</em>,
               ),
             )}
             <button
               className="cta"
               onClick={() => {
-                setFriend(people[0]);
+                setFriend(people[partner]);
                 P("Create event");
               }}
             >
               <CalendarDays />
-              Plan another game with Ana
+              Plan another game with {first(partner)}
             </button>
             <button onClick={() => P("My profile")}>
               <Trophy />
@@ -900,10 +1129,87 @@ function App() {
         )}
         {page === "Player" && (
           <>
-            <h1>{people[index]}</h1>
-            <p>{courts[index].area} · Doubles</p>
-            <h2>{1540 - index * 14} rating</h2>
-            <p>{18 + index} confirmed matches</p>
+            <div className="poster">
+              <b>{profile.name}</b>
+              <span>
+                {courts[index].area} · {index % 3 ? "Right" : "Left"}-handed ·
+                Doubles
+              </span>
+            </div>
+            <div className="duo">
+              <b>
+                #{ladder.indexOf(profile) + 1} of {people.length} local
+              </b>
+              <strong>{profile.rating} rating</strong>
+            </div>
+            <p>
+              {profile.wins} wins · {profile.history.length - profile.wins}{" "}
+              losses · {profile.history.length} confirmed games
+            </p>
+            <Tabs
+              options={["Matches", "Hotspots", "Friends"]}
+              current={panel}
+              change={switchPanel}
+            />
+            {panel === 0 && (
+              <div className="history">
+                {profile.history.map((g, i) => (
+                  <details key={i}>
+                    <summary>
+                      <b>
+                        {g.mine > g.theirs ? "Win" : "Loss"} · {g.mine}–
+                        {g.theirs}
+                      </b>{" "}
+                      {day(-g.days)}
+                    </summary>
+                    <p>
+                      With {people[g.partner]} vs{" "}
+                      {g.opponents.map((n) => people[n]).join(" & ")}
+                    </p>
+                    <button onClick={() => court(g.court)}>
+                      <MapPin />
+                      {courts[g.court].name}
+                    </button>
+                  </details>
+                ))}
+              </div>
+            )}
+            {panel === 1 && (
+              <>
+                <p>Most played courts · Past 60 days</p>
+                {profile.sites.map((s) =>
+                  item(
+                    courts[s.court].name,
+                    s.visits +
+                      (s.visits === 1 ? " visit · " : " visits · ") +
+                      s.count +
+                      " games",
+                    () => court(s.court),
+                    <MapPin />,
+                  ),
+                )}
+              </>
+            )}
+            {panel === 2 && (
+              <>
+                {[1, 11, 6].map((offset) => {
+                  const i = (index + offset) % 12;
+                  return item(
+                    people[i],
+                    records[i].rating + " doubles",
+                    () => openPlayer(i),
+                    <em>{people[i][0]}</em>,
+                  );
+                })}
+                {has(profile.name) &&
+                  item(
+                    "Jamie Reyes",
+                    "You",
+                    () => P("My profile"),
+                    <em>JR</em>,
+                  )}
+              </>
+            )}
             {action(people[index], "Connect")}
             <button
               onClick={() => {
@@ -919,7 +1225,10 @@ function App() {
         )}
         {page === "My profile" && (
           <>
-            <h1>Jamie Reyes</h1>
+            <div className="poster">
+              <b>Jamie Reyes</b>
+              <span>Makati · Right-handed · Doubles</span>
+            </div>
             <h2>
               <Trophy />
               {confirmed ? "1,527" : "1,512"} doubles
@@ -953,7 +1262,23 @@ function App() {
               .map((s, i) => (
                 <p key={i}>{s}</p>
               ))}
-            {people.some(has) && <h3>My partners</h3>}
+            <h3>My hotspots</h3>
+            {item(
+              courts[0].name,
+              "3 visits · 5 games",
+              () => court(0),
+              <MapPin />,
+            )}
+            {item(
+              courts[1].name,
+              "1 visit · " + (confirmed ? 3 : 2) + " games",
+              () => court(1),
+              <MapPin />,
+            )}
+            <h3>My friends</h3>
+            {!people.some(has) && (
+              <p>Connect with a player to see them here.</p>
+            )}
             {people.map(
               (p, i) =>
                 has(p) &&
@@ -964,13 +1289,11 @@ function App() {
                     N(i);
                     P("Player");
                   },
-                  <em>{p[0]}</em>,
+                  <em>{people[i][0]}</em>,
                 ),
             )}
             <h3>My events</h3>
-            {events.map(
-              (g, i) => (g.host || has(g.name + g.time)) && game(g, i),
-            )}
+            {events.map((g, i) => (g.host || has("joined:" + i)) && game(g, i))}
           </>
         )}
         <small>Local prototype · Sample data</small>

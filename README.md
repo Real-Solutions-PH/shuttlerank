@@ -1,7 +1,7 @@
 # ShuttleRank
 Find your court. Meet your next doubles partner.
 
-The shuttle in flight marks a place to play. Deep pine anchors navigation and high contrast pins. Lime highlights the next action. DM Sans keeps names and numbers legible. Rank belongs on a player's record, with the match and confirmation behind every change. Casual games welcome every level.
+Three ascending Pace strokes mark a place to play. Graphite anchors navigation and high contrast pins. Lime highlights the next action. Archivo keeps names and numbers legible. Rank belongs on a player's record, with the match and confirmation behind every change. Casual games welcome every level.
 
 ## Discovery order
 |Priority|Display|Reason|
@@ -28,3 +28,6 @@ For interface smoke tests run `npm run dev` and then `npm test` with Chrome inst
 4. Open Players, choose a partner and plan a game. Copy the invitation to share manually.
 
 The two arena illustrations were created with Gemini via Antigravity. Map data © OpenStreetMap contributors. See https://www.openstreetmap.org/copyright.
+
+## Pace sprint
+See [design guidelines](BRAND.md) and [matchmaking research](MATCHMAKING.md). Court reviews, discussions, reactions and compressed images persist locally. Only use sample content. No server, photo sharing, moderation or verified identities are implemented.

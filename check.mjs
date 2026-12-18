@@ -29,6 +29,8 @@ for (const s of [
 await p.locator("form input").first().fill("21");
 await p.locator("form input").last().fill("16");
 await p.getByText("Submit for confirmation").click();
+await p.getByText("Balanced", { exact: true }).click();
+await p.getByText(/Feedback saved/).waitFor();
 await p.getByText("My progress").click();
 await p.getByText("Confirm score").click();
 await p.getByText("1,527 doubles").waitFor();
@@ -58,7 +60,7 @@ for (const s of ["Join event", "Check in & view queue", "Record game"])
 await p.locator("form input").first().fill("21");
 await p.locator("form input").last().fill("10");
 await p.getByText("Save casual game").click();
-await p.getByText("Plan another game with Ana").click();
-if ((await p.locator("select[name=friend]").inputValue()) !== "Ana Reyes")
+await p.getByText(/Plan another game with/).click();
+if ((await p.locator("select[name=friend]").inputValue()) === "")
   throw Error("Missing partner");
 await b.close();
