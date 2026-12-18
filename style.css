@@ -2251,3 +2251,40 @@ dialog .scheduleLink,
 .planner [role="status"] {
   color: #8c3c14;
 }
+.availabilityText,
+.eventHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.eventRole {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  font-size: 13px;
+  line-height: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #07543a;
+  background: #def5e9;
+}
+.eventRole[data-role="Creator"] {
+  background: #161c22;
+  color: #c9fa46;
+}
+.eventRole[data-role="Admin"] {
+  background: #dce3ff;
+  color: #23376a;
+}
+.eventRole svg.lucide {
+  height: 15px;
+  width: 15px;
+  color: inherit;
+  margin: 0;
+}
+.eventHeading h1 {
+  flex: 1 1 165px;
+}

@@ -15,6 +15,8 @@ import "leaflet/dist/leaflet.css";
 import "@fontsource-variable/archivo";
 import {
   ArrowLeft,
+  Crown,
+  ShieldCheck,
   Star,
   ChevronDown,
   CalendarDays,
@@ -143,6 +145,27 @@ function displayTime(value: string) {
 }
 const tabs = ["Courts", "Events & groups", "Players"];
 const home: L.LatLngTuple = [14.569, 121.041];
+type Game = (typeof initial)[number];
+function eventRole(game: Game, joined: boolean) {
+  if (game.host) return "Creator";
+  if (!joined) return null;
+  return game.plan?.admins.includes(-1) ? "Admin" : "Joined";
+}
+function RoleLabel({ role }: { role: ReturnType<typeof eventRole> }) {
+  if (!role) return null;
+  const Icon =
+    role === "Creator" ? Crown : role === "Admin" ? ShieldCheck : Check;
+  return (
+    <span className="eventRole" data-role={role}>
+      <Icon aria-hidden="true" strokeWidth={2.4} />
+      {role}
+    </span>
+  );
+}
+function availability(game: Game, joined: boolean) {
+  const left = game.capacity - game.attending - Number(joined && !game.host);
+  return left <= 0 ? "Full" : left === 1 ? "1 spot left" : left + " spots left";
+}
 function App() {
   const [closed, setClosed] = useState(false);
   const [directory, showGroups] = useState(false);
@@ -580,11 +603,8 @@ function App() {
             {g.solo ? "Solo welcome" : "Pairs only"}
           </span>
           <span className="availabilityText">
-            {g.host
-              ? "Hosting"
-              : going
-                ? "Joined"
-                : g.capacity - g.attending + " spots left"}
+            <RoleLabel role={eventRole(g, going)} />
+            {availability(g, going)}
           </span>
         </span>
       </button>
@@ -1323,7 +1343,10 @@ function App() {
         {page === "Event" && (
           <>
             <div className="sessionHead">
-              <h1>{e.name}</h1>
+              <div className="eventHeading">
+                <h1>{e.name}</h1>
+                <RoleLabel role={eventRole(e, joined)} />
+              </div>
               <p>
                 {e.time} · {e.duration || 2} hours
               </p>
@@ -1347,7 +1370,7 @@ function App() {
                 {(e.host || joined) &&
                   item(
                     "Jamie Reyes",
-                    e.host ? "You · Creator" : "You",
+                    "You · " + eventRole(e, joined),
                     () => P("My profile"),
                     <Avatar name="Jamie Reyes" />,
                   )}
@@ -1383,9 +1406,7 @@ function App() {
                       {e.fee ? "₱" + e.fee : "Free"}
                       <small>{e.fee ? " per player" : ""}</small>
                     </strong>
-                    <b>
-                      {e.capacity - e.attending - Number(joined)} spots left
-                    </b>
+                    <b>{availability(e, joined)}</b>
                   </div>
                   <p>
                     {e.extras ||
