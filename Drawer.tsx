@@ -1,11 +1,13 @@
 import { useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 export function Drawer({
+  action,
   children,
   title,
   closed,
   setClosed,
 }: {
+  action: ReactNode;
   children: ReactNode;
   title: string;
   closed: boolean;
@@ -65,10 +67,11 @@ export function Drawer({
           moved.current = false;
         }}
       >
-        {closed && <strong>{title}</strong>}
+        {!action && closed && <strong>{title}</strong>}
         <span />
         {closed ? <ChevronUp /> : <ChevronDown />}
       </button>
+      {action}
       <div id="results">{children}</div>
     </section>
   );

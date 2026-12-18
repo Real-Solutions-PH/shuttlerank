@@ -245,6 +245,18 @@ export function Discussion({
       {message && <p role="alert">{message}</p>}
       {posts.map((post, i) => (
         <div className="note" key={i}>
+          {post.who === "You" && (
+            <details className="postMenu">
+              <summary aria-label="Comment options">•••</summary>
+              <button
+                aria-label="Delete comment"
+                onClick={() => save(posts.filter((_, j) => i !== j))}
+              >
+                <Trash2 />
+                Delete comment
+              </button>
+            </details>
+          )}
           <strong>{post.who}</strong>
           <p>{post.text}</p>
           {post.image && (
@@ -274,14 +286,6 @@ export function Discussion({
                 {post.reactions.includes(r) ? " 1" : ""}
               </button>
             ))}
-            {post.who === "You" && (
-              <button
-                aria-label="Delete comment"
-                onClick={() => save(posts.filter((_, j) => i !== j))}
-              >
-                <Trash2 />
-              </button>
-            )}
           </div>
         </div>
       ))}

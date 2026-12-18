@@ -54,5 +54,6 @@ await click("After-work doubles");
 await click("Chat");
 await d.getByText("Meet at the entrance?").waitFor();
 await d.locator(".posted").waitFor();
+await d.getByLabel("Comment options").click();
 await d.getByLabel("Delete comment").click();
 await browser.close();

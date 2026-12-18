@@ -28,6 +28,10 @@ for (const s of [
   await p.getByText(s, { exact: true }).first().click();
 await p.locator("form input").first().fill("21");
 await p.locator("form input").last().fill("16");
+await p.locator("form input").last().fill("20");
+await p.getByText("Submit for confirmation").click();
+await p.getByRole("alert").waitFor();
+await p.locator("form input").last().fill("16");
 await p.getByText("Submit for confirmation").click();
 await p.getByText("Balanced", { exact: true }).click();
 await p.getByText(/Feedback saved/).waitFor();
@@ -50,8 +54,20 @@ await p.getByLabel("Clear", { exact: true }).click();
 await p.getByLabel("Center Metro Manila").click();
 await p.waitForTimeout(500);
 await p.getByText("Find my game").click();
-await p.getByLabel("My level").selectOption("Beginner");
-await p.getByLabel("Play style").selectOption("Casual");
+await p.getByRole("button", { name: "Beginner", exact: true }).click();
+await p.getByRole("button", { name: "Casual", exact: true }).click();
+await p.getByLabel("Max fee per player").selectOption("250");
+const rows = await p.locator("dialog .row").allTextContents();
+if (
+  !rows.length ||
+  rows.some(
+    (r) =>
+      !r.includes("Beginner · Casual") ||
+      !r.includes("Solo welcome") ||
+      !r.includes("₱250 each"),
+  )
+)
+  throw Error("Finder returned a non-matching game");
 await p.screenshot({ path: "test-results/finder.png" });
 await p.getByText("Beginner social", { exact: true }).click();
 await p.screenshot({ path: "test-results/solo.png" });

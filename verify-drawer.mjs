@@ -25,6 +25,14 @@ await p.getByText("Events & groups", { exact: true }).click();
 await p.waitForTimeout(500);
 assert.equal(await h(), start);
 await p.screenshot({ path: "test-results/events.png" });
+await p.getByText("Groups", { exact: true }).click();
+await p.getByText("Makati Rally Club", { exact: true }).click();
+await p.getByText("Join group", { exact: true }).click();
+await p.getByLabel("Close", { exact: true }).click();
+await p.getByText("Upcoming", { exact: true }).click();
+await p.getByText("Find my game", { exact: true }).click();
+await p.getByText("Session level", { exact: true }).waitFor();
+await p.getByLabel("Close", { exact: true }).click();
 for (const y of [160, -160]) {
   const box = await grip.boundingBox();
   await p.mouse.move(185, box.y + 20);
