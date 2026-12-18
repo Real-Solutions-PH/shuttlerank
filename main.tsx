@@ -1,3 +1,4 @@
+import { Leaderboard } from "./Standings";
 import { CourtMap, arrangeLabels } from "./basemap";
 import { Drawer } from "./Drawer";
 import { App as NativeApp } from "@capacitor/app";
@@ -1002,40 +1003,7 @@ function App() {
             <h2>Upcoming events</h2>
             {upcoming.map((i) => game(events[i], i))}
             {!upcoming.length && <p>No events scheduled yet.</p>}
-            <h2>Top players</h2>
-            <p>Doubles rating · Activity here in the last 60 days</p>
-            <div className="standing headings">
-              <span>#</span>
-              <span>Player</span>
-              <span>Visits</span>
-              <span>Games</span>
-              <span>Rating</span>
-            </div>
-            {ladder
-              .filter((r) => r.sites.some((s) => s.court === id))
-              .sort(
-                (a, b) =>
-                  b.rating - a.rating ||
-                  b.sites.find((s) => s.court === id)!.count -
-                    a.sites.find((s) => s.court === id)!.count,
-              )
-              .map((r, i) => {
-                const site = r.sites.find((s) => s.court === id)!;
-                return (
-                  <button
-                    className="standing"
-                    key={r.id}
-                    onClick={() => openPlayer(r.id)}
-                  >
-                    <span>{i + 1}</span>
-                    <b>{r.name}</b>
-                    <span>{site.visits}</span>
-                    <span>{site.count}</span>
-                    <b>{r.rating.toLocaleString("en-US")}</b>
-                    <ChevronRight />
-                  </button>
-                );
-              })}
+            <Leaderboard court={id} onPlayer={openPlayer} />
             <h2 id="venue-reviews">
               Reviews <span>{review.mean} / 5</span>
             </h2>
@@ -1560,19 +1528,25 @@ function App() {
                 </p>
               </div>
             </div>
-            <div className="stats">
+            <div className="recordLine">
               <div>
-                <b>{profile.rating.toLocaleString("en-US")}</b>Doubles rating
-              </div>
-              <div>
-                <b>#{ladder.indexOf(profile) + 1}</b>Of {people.length} local
-              </div>
-              <div>
+                Local rank
                 <b>
-                  {profile.wins}–{profile.history.length - profile.wins}
+                  #{ladder.findIndex((r) => r.rating === profile.rating) + 1}{" "}
+                  <span>of {people.length}</span>
                 </b>
-                Wins / losses
               </div>
+              <div>
+                Doubles rating<b>{profile.rating.toLocaleString("en-US")}</b>
+              </div>
+            </div>
+            <div className="winLine">
+              <b>{profile.wins} wins</b>
+              <span>{profile.history.length - profile.wins} losses</span>
+              <strong>
+                {Math.round((100 * profile.wins) / profile.history.length)}%
+                wins
+              </strong>
             </div>
             <details className="facilities">
               <summary>
@@ -1580,9 +1554,11 @@ function App() {
                 <ChevronDown />
               </summary>
               <p>
-                Based on {profile.history.length} sample doubles games. The
-                session level is chosen by the host. A rating doesn’t determine
-                which sessions you can join.
+                The rating starts at 1,500 and adjusts with win rate across{" "}
+                {profile.history.length} sample games. Local players with equal
+                ratings share a rank. Court rankings use games and wins at that
+                venue to break ties. The session level is chosen by the host. A
+                rating doesn’t determine which sessions you can join.
               </p>
             </details>
             <div className="partnerActions">
@@ -1631,18 +1607,35 @@ function App() {
             )}
             {panel === 1 && (
               <>
-                <p>Most played courts · Past 60 days</p>
-                {profile.sites.map((s) =>
-                  item(
-                    courts[s.court].name,
-                    s.visits +
-                      (s.visits === 1 ? " visit · " : " visits · ") +
-                      s.count +
-                      " games",
-                    () => court(s.court),
-                    <MapPin />,
-                  ),
-                )}
+                <div className="courtUsage">
+                  <h3>Most played courts</h3>
+                  <p>Last 60 days</p>
+                </div>
+                {profile.sites.map((site) => (
+                  <button
+                    className="row usage"
+                    key={site.court}
+                    onClick={() => court(site.court)}
+                  >
+                    <div>
+                      <strong>{courts[site.court].name}</strong>
+                      <span>
+                        {courts[site.court].area} · {site.visits}{" "}
+                        {site.visits === 1 ? "visit" : "visits"}
+                      </span>
+                      <div className="track">
+                        <div
+                          style={{
+                            width:
+                              (100 * site.count) / profile.sites[0].count + "%",
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <b>{site.count} games</b>
+                    <ChevronRight />
+                  </button>
+                ))}
               </>
             )}
             {panel === 2 && (
