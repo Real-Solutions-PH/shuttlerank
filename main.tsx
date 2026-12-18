@@ -1,3 +1,4 @@
+import { Matchmaking, emptyPlan, type Plan, type Match } from "./Matchmaking";
 import { useMemo } from "react";
 import { demand, DemandPreview, DemandChart } from "./Demand";
 import { VenueImage } from "./VenueImage";
@@ -115,6 +116,7 @@ const initial = Array.from({ length: 36 }, (_, i) => {
     ranked: i === 0 || i === 2 || round === 2,
     duration: 2,
     courtCount: 2,
+    plan: undefined as Plan | undefined,
     extras: "Court, entrance and shuttles included.",
     cancel: "Cancel at least 12 hours before play to release your spot.",
     estimate: "Host estimate · 4–6 games per player",
@@ -146,6 +148,7 @@ function App() {
   const [directory, showGroups] = useState(false);
   const [level, setLevel] = useState(localStorage.skill || "Any level");
   const [mode, setMode] = useState("Any format");
+  const [assigned, setAssigned] = useState<Match | null>(null);
   const [scoreError, setScoreError] = useState("");
   const [budget, setBudget] = useState("");
   const [date, setDate] = useState("");
@@ -213,15 +216,23 @@ function App() {
     setPage(prev.page);
     dialog.current?.scrollTo(0, 0);
   }
-  const [events, A] = useState<typeof initial>(() => [
-    ...initial,
-    ...JSON.parse(localStorage.events || "[]")
-      .filter((g: (typeof initial)[number]) => g.host)
-      .map((g: (typeof initial)[number]) => {
-        const start = g.start || g.time.replace(" · ", "T");
-        return { ...g, start, time: displayTime(start) };
+  const [events, A] = useState<typeof initial>(() => {
+    const stored: typeof initial = JSON.parse(localStorage.events || "[]");
+    return [
+      ...initial.map((g, i) => {
+        const saved = stored[i];
+        return saved?.plan && !saved.host
+          ? { ...g, plan: saved.plan, courtCount: saved.courtCount }
+          : g;
       }),
-  ]);
+      ...stored
+        .filter((g: (typeof initial)[number]) => g.host)
+        .map((g: (typeof initial)[number]) => {
+          const start = g.start || g.time.replace(" · ", "T");
+          return { ...g, start, time: displayTime(start) };
+        }),
+    ];
+  });
   const [clock, setClock] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setClock(new Date()), 60000);
@@ -464,15 +475,24 @@ function App() {
     P("Player");
   };
   const attendees = Array.from(
-    { length: e.host ? 0 : e.attending },
+    { length: e.host ? e.attending - 1 : e.attending },
     (_, i) => (e.id + i) % people.length,
   );
-  const lineup = attendees.length ? attendees.slice(0, 3) : [0, 1, 2];
+  const roster = e.host
+    ? [-1, ...attendees]
+    : [...attendees, ...(joined ? [-1] : [])];
+  const plan = e.plan || emptyPlan;
+  const updateEvent = (changes: Partial<typeof e>) =>
+    A(events.map((g, i) => (i === event ? { ...g, ...changes } : g)));
+  const lineup = assigned
+    ? assigned.players.filter((n) => n !== -1)
+    : attendees.slice(0, 3);
   const first = (i: number) => people[i].split(" ")[0];
   const mine = confirmed ? 1527 : 1512;
-  const plans = lineup
+  const pool = attendees.slice(0, 3);
+  const plans = (pool.length === 3 ? pool : [])
     .map((partner) => {
-      const opponents = lineup.filter((n) => n !== partner);
+      const opponents = pool.filter((n) => n !== partner);
       const gap =
         Math.abs(
           mine +
@@ -483,8 +503,23 @@ function App() {
       return { partner, opponents, gap };
     })
     .sort((a, b) => a.gap - b.gap);
-  const { partner, opponents, gap } = plans[0];
-  const teams = ["You & " + first(partner), opponents.map(first).join(" & ")];
+  const {
+    partner: defaultPartner,
+    opponents,
+    gap,
+  } = plans[0] ?? { partner: 0, opponents: [], gap: 0 };
+  const side = assigned?.players || [];
+  const half = side.length / 2;
+  const halves = [side.slice(0, half), side.slice(half)];
+  if (halves[1].includes(-1)) halves.reverse();
+  const partner = assigned
+    ? (halves[0].find((n) => n !== -1) ?? lineup[0])
+    : defaultPartner;
+  const teams = assigned
+    ? halves.map((ids) =>
+        ids.map((i) => (i === -1 ? "You" : people[i])).join(" & "),
+      )
+    : ["You & " + first(partner), opponents.map(first).join(" & ")];
   const upcoming = events
     .flatMap((g, i) =>
       g.id === id && new Date(g.start).getTime() > Date.now() ? [i] : [],
@@ -1139,6 +1174,7 @@ function App() {
                   ranked: f.has("ranked"),
                   solo: f.has("solo"),
                   duration: Number(f.get("duration")),
+                  plan: emptyPlan,
                   courtCount: Number(f.get("courts")),
                   extras: String(f.get("extras")),
                   cancel: String(f.get("cancel")),
@@ -1223,7 +1259,7 @@ function App() {
                   name="capacity"
                   type="number"
                   required
-                  min="4"
+                  min="2"
                   max="100"
                   defaultValue="8"
                 />
@@ -1311,14 +1347,20 @@ function App() {
                 {(e.host || joined) &&
                   item(
                     "Jamie Reyes",
-                    e.host ? "You · Host" : "You",
+                    e.host ? "You · Creator" : "You",
                     () => P("My profile"),
                     <Avatar name="Jamie Reyes" />,
                   )}
                 {attendees.map((n, i) =>
                   item(
                     people[n],
-                    (i === 0 ? "Host · " : "") + records[n].rating + " doubles",
+                    (!e.host && i === 0
+                      ? "Creator · "
+                      : plan.admins.includes(n)
+                        ? "Admin · "
+                        : "") +
+                      records[n].rating +
+                      " doubles",
                     () => openPlayer(n),
                     <Avatar name={people[n]} />,
                   ),
@@ -1388,14 +1430,49 @@ function App() {
                     <p>{e.cancel || "Ask the host before joining."}</p>
                   </details>
                 </div>
+                {(joined || e.host) && (
+                  <button
+                    className={e.host ? "cta" : "scheduleLink"}
+                    onClick={() => {
+                      setAssigned(null);
+                      P("Matchmaking");
+                    }}
+                  >
+                    Matchmaking
+                  </button>
+                )}
                 {!e.host && !joined && action("joined:" + event, "Join event")}
                 {joined && (
                   <>
-                    <button className="cta" onClick={() => P("Court queue")}>
+                    <button
+                      className="cta"
+                      onClick={() => {
+                        setAssigned(null);
+                        P(plan.matches.length ? "Matchmaking" : "Court queue");
+                      }}
+                    >
                       <Check />
                       Check in & view queue
                     </button>
-                    <button onClick={() => toggle("joined:" + event)}>
+                    <button
+                      onClick={() => {
+                        if (
+                          plan.matches.some((m) => m.players.includes(-1)) &&
+                          !confirm("Leave and remove your scheduled matches?")
+                        )
+                          return;
+                        updateEvent({
+                          plan: {
+                            ...plan,
+                            admins: plan.admins.filter((n) => n !== -1),
+                            matches: plan.matches.filter(
+                              (m) => !m.players.includes(-1),
+                            ),
+                          },
+                        });
+                        toggle("joined:" + event);
+                      }}
+                    >
                       Leave event
                     </button>
                   </>
@@ -1447,14 +1524,33 @@ function App() {
                   <Copy />
                   Copy invitation
                 </button>
-                {e.host && (
-                  <p>
-                    Waiting for three more players to suggest doubles teams.
-                  </p>
-                )}
               </>
             )}
           </>
+        )}
+        {page === "Matchmaking" && (
+          <Matchmaking
+            key={event}
+            event={e}
+            roster={roster}
+            plan={plan}
+            mine={mine}
+            save={(plan, courtCount) => updateEvent({ plan, courtCount })}
+            simulate={() =>
+              updateEvent({
+                attending: Math.min(
+                  e.capacity,
+                  people.length + 1,
+                  e.attending + 7,
+                ),
+              })
+            }
+            score={(match) => {
+              setAssigned(match);
+              setScoreError("");
+              P("Record game");
+            }}
+          />
         )}
         {page === "Court queue" && (
           <>
@@ -1510,16 +1606,20 @@ function App() {
                 "–" +
                 b +
                 " · " +
-                e.name;
+                e.name +
+                (assigned
+                  ? " · Court " + assigned.court + " · " + teams.join(" vs ")
+                  : "");
               S([...saved, line]);
               record(line);
               rateBalance(-1);
               P("Game recap");
             }}
           >
-            <h2>Court 1</h2>
+            <h2>Court {assigned?.court ?? 1}</h2>
             <p>
-              {e.name} · {e.ranked ? "Ranked" : "Casual"} doubles
+              {e.name} · {e.ranked ? "Ranked" : "Casual"}{" "}
+              {assigned?.players.length === 2 ? "singles" : "doubles"}
             </p>
             <div className="scoreEntry">
               {teams.map((t) => (

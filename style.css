@@ -2145,3 +2145,107 @@ dialog .chat .compose button {
 .stats + .awards {
   margin-bottom: 0;
 }
+@media (max-width: 920px) and (orientation: portrait),
+  (max-width: 920px) and (min-height: 541px) {
+  main {
+    position: relative;
+  }
+  main > section.fullscreen,
+  main > section.dragging {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 100%;
+    margin: 0;
+    z-index: 2;
+    border-radius: 0;
+  }
+  main > section:is(.fullscreen, .dragging) + article {
+    flex: none;
+    height: 49%;
+    margin-bottom: auto;
+  }
+  main > section:is(.fullscreen, .dragging) #results {
+    height: auto;
+    flex: 1;
+  }
+}
+.planner .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.planner h2 {
+  font-size: 22px;
+  margin: 18px 0 6px;
+}
+.planner p {
+  font-size: 14px;
+  margin: 6px 0 14px;
+  line-height: 1.4;
+}
+.planner label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 12px 0;
+}
+.planner select,
+.planner input {
+  background: white;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  padding: 0 8px;
+  min-height: 44px;
+  margin: 6px 0;
+}
+.planner fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 16px 0;
+}
+.planner legend {
+  font-weight: 700;
+}
+.planner .suggest,
+dialog .scheduleLink,
+.fixture button:not(.cta) {
+  border: 1px solid #bbc6cc;
+  min-height: 44px;
+}
+.fixture,
+.roleLine,
+.simulate {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.fixture strong {
+  color: #12634a;
+}
+.fixture small {
+  display: block;
+  margin: 4px 0;
+  text-align: left;
+}
+.roleLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  min-height: 54px;
+  font-size: 15px;
+}
+.roleLine select {
+  width: 110px;
+  margin: 0;
+}
+.simulate {
+  margin-top: 20px;
+}
+.planner [role="status"] {
+  color: #8c3c14;
+}

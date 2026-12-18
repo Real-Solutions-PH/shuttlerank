@@ -17,10 +17,21 @@ export function Drawer({
     null,
   );
   const moved = useRef(false);
+  const [full, expand] = useState(false);
   const [height, resize] = useState<number>();
   return (
     <section
-      className={closed && height === undefined ? "collapsed" : ""}
+      className={
+        height !== undefined
+          ? height > (drag.current?.max ?? 0) * 0.51
+            ? "dragging"
+            : "sliding"
+          : closed
+            ? "collapsed"
+            : full
+              ? "fullscreen"
+              : ""
+      }
       style={{
         height: height === undefined ? undefined : height + "px",
         transition: height === undefined ? undefined : "none",
@@ -29,6 +40,14 @@ export function Drawer({
       <button
         className="grip"
         aria-controls="results"
+        onKeyDown={(e) => {
+          if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+            e.preventDefault();
+            const up = e.key === "ArrowUp";
+            expand(up && !closed);
+            setClosed(!up && !full);
+          }
+        }}
         aria-expanded={!closed}
         aria-label={(closed ? "Expand " : "Minimize ") + title}
         onPointerDown={(e) => {
@@ -39,7 +58,7 @@ export function Drawer({
           drag.current = {
             start: e.clientY,
             height: el.offsetHeight,
-            max: el.parentElement!.clientHeight * 0.51,
+            max: el.parentElement!.clientHeight,
           };
         }}
         onPointerMove={(e) => {
@@ -53,8 +72,12 @@ export function Drawer({
         onPointerUp={(e) => {
           const d = drag.current;
           if (!d || !e.isPrimary) return;
-          if (moved.current && Math.abs(e.clientY - d.start) > 28)
-            setClosed(e.clientY > d.start);
+          if (moved.current && Math.abs(e.clientY - d.start) > 28) {
+            const delta = d.start - e.clientY;
+            const target = d.height + delta;
+            expand(delta > 0 && (!closed || target > d.max * 0.75));
+            setClosed(delta < 0 && (!full || target < d.max * 0.25));
+          }
           drag.current = null;
           resize(undefined);
         }}
@@ -63,7 +86,10 @@ export function Drawer({
           resize(undefined);
         }}
         onClick={(e) => {
-          if (!moved.current || e.detail === 0) setClosed(!closed);
+          if (!moved.current || e.detail === 0) {
+            if (!full || closed) setClosed(!closed);
+            expand(false);
+          }
           moved.current = false;
         }}
       >
