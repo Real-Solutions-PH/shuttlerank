@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { Avatar } from "./Profile";
+import { useState, useRef, useLayoutEffect } from "react";
 import { records } from "./records";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Shuffle, Minus } from "lucide-react";
 export type Match = {
   court: number;
   slot: number;
@@ -124,12 +125,22 @@ export function Matchmaking({
     id === creator ? "Creator" : admins.includes(id) ? "Admin" : "Player";
   const update = (changes: Partial<Plan>) =>
     save({ ...plan, ...changes }, count);
+  const root = useRef<HTMLDivElement>(null);
+  const editing = !!draft;
+  useLayoutEffect(() => {
+    root.current?.closest("dialog")?.scrollTo(0, 0);
+  }, [editing]);
+  const picked = draft?.players.filter((n) => n !== -2).length ?? 0;
+  const complete = draft && picked === draft.players.length;
+  const average = (ids: number[]) =>
+    ids.reduce((sum, n) => sum + rating(n), 0) / ids.length;
   return (
-    <div className="planner">
-      <h2>{event.name}</h2>
+    <div className="planner" ref={root}>
+      <h2>{draft ? (index < 0 ? "New match" : "Edit match") : event.name}</h2>
       <p>
-        {clock(event.start, 0)} – {clock(event.start, duration)} ·{" "}
-        {roster.length} joined · {role(actor)} view
+        {draft ? event.name + " · " : ""}
+        {clock(event.start, 0)} – {clock(event.start, duration)}
+        {!draft && " · " + roster.length + " joined · " + role(actor)}
       </p>
       {draft && canEdit ? (
         <form
@@ -144,7 +155,26 @@ export function Matchmaking({
             edit(null);
           }}
         >
-          <h3>{index < 0 ? "New match" : "Edit match"}</h3>
+          <div className="formatSwitch" role="group" aria-label="Format">
+            {[2, 4].map((size) => (
+              <button
+                key={size}
+                type="button"
+                aria-pressed={draft.players.length === size}
+                onClick={() => {
+                  if (size !== draft.players.length) {
+                    const [a, b, c, d] = draft.players;
+                    edit({
+                      ...draft,
+                      players: size === 2 ? [a, c] : [a, -2, b, -2],
+                    });
+                  }
+                }}
+              >
+                {size === 2 ? "Singles" : "Doubles"}
+              </button>
+            ))}
+          </div>
           <div className="pair">
             <label>
               Court
@@ -159,112 +189,163 @@ export function Matchmaking({
                 ))}
               </select>
             </label>
-            <label>
-              Format
-              <select
-                value={draft.players.length}
-                onChange={(e) =>
-                  edit({ ...draft, players: Array(+e.target.value).fill(-2) })
-                }
-              >
-                <option value={2}>Singles</option>
-                <option value={4}>Doubles</option>
-              </select>
-            </label>
+            {!timed && (
+              <div className="roundField">
+                Queue round
+                <div>
+                  <button
+                    type="button"
+                    disabled={draft.slot <= 1}
+                    aria-label="Previous round"
+                    onClick={() => edit({ ...draft, slot: draft.slot - 1 })}
+                  >
+                    <Minus />
+                  </button>
+                  <input
+                    aria-label="Queue round"
+                    type="number"
+                    min="1"
+                    required
+                    value={draft.slot || ""}
+                    onChange={(e) => edit({ ...draft, slot: +e.target.value })}
+                  />
+                  <button
+                    type="button"
+                    aria-label="Next round"
+                    onClick={() => edit({ ...draft, slot: draft.slot + 1 })}
+                  >
+                    <Plus />
+                  </button>
+                </div>
+              </div>
+            )}
+            {timed && (
+              <>
+                <label>
+                  Start
+                  <select
+                    value={draft.slot}
+                    onChange={(e) => edit({ ...draft, slot: +e.target.value })}
+                  >
+                    {Array.from({ length: duration / 5 }, (_, i) => (
+                      <option key={i} value={i * 5}>
+                        {clock(event.start, i * 5)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Minutes
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    max={duration}
+                    value={draft.minutes || ""}
+                    onChange={(e) =>
+                      edit({ ...draft, minutes: +e.target.value })
+                    }
+                  />
+                </label>
+              </>
+            )}
           </div>
-          {timed ? (
-            <div className="pair">
-              <label>
-                Start
-                <select
-                  value={draft.slot}
-                  onChange={(e) => edit({ ...draft, slot: +e.target.value })}
-                >
-                  {Array.from({ length: duration / 5 }, (_, i) => (
-                    <option key={i} value={i * 5}>
-                      {clock(event.start, i * 5)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Minutes
-                <input
-                  type="number"
-                  required
-                  min="1"
-                  max={duration}
-                  value={draft.minutes || ""}
-                  onChange={(e) => edit({ ...draft, minutes: +e.target.value })}
-                />
-              </label>
-            </div>
-          ) : (
-            <label>
-              Queue round
-              <input
-                type="number"
-                min="1"
-                required
-                value={draft.slot || ""}
-                onChange={(e) => edit({ ...draft, slot: +e.target.value })}
-              />
-            </label>
-          )}
-          <button
-            className="suggest"
-            type="button"
-            disabled={available.length < draft.players.length || !!clash}
-            onClick={suggest}
-          >
-            Suggest teams
-          </button>
-          <p>{available.length} available · Fewer games first, then rating</p>
-          {["A", "B"].map((team, i) => (
-            <fieldset key={team}>
-              <legend>Side {team}</legend>
-              {draft.players.map(
-                (id, j) =>
-                  Math.floor((j * 2) / draft.players.length) === i && (
-                    <select
-                      key={j}
-                      aria-label={"Player " + (j + 1)}
-                      value={id}
-                      onChange={(e) =>
-                        edit({
-                          ...draft,
-                          players: draft.players.map((v, k) =>
-                            k === j ? +e.target.value : v,
-                          ),
-                        })
-                      }
-                    >
-                      <option value={-2}>Choose player</option>
-                      {roster.map((n) => (
-                        <option
-                          key={n}
-                          value={n}
-                          disabled={
-                            !available.includes(n) ||
-                            (n !== id && draft.players.includes(n))
+          <div className="pickTeams">
+            <strong>Teams</strong>
+            <button
+              className="suggest"
+              type="button"
+              disabled={available.length < draft.players.length || !!clash}
+              onClick={suggest}
+            >
+              <Shuffle />
+              Suggest teams
+            </button>
+          </div>
+          <div className="courtSides">
+            {["A", "B"].map((team, i) => (
+              <div className="teamHalf" key={team}>
+                <strong>Side {team}</strong>
+                {draft.players.map(
+                  (id, j) =>
+                    Math.floor((j * 2) / draft.players.length) === i && (
+                      <div
+                        className="playerSlot"
+                        key={j}
+                        data-empty={id === -2}
+                      >
+                        {id === -2 ? (
+                          <>
+                            <Plus />
+                            <span>Add player</span>
+                          </>
+                        ) : (
+                          <>
+                            <Avatar name={name(id)} />
+                            <span>{name(id)}</span>
+                            <b>{rating(id).toLocaleString("en-US")}</b>
+                          </>
+                        )}
+                        <select
+                          key={j}
+                          aria-label={"Player " + (j + 1)}
+                          value={id}
+                          onChange={(e) =>
+                            edit({
+                              ...draft,
+                              players: draft.players.map((v, k) =>
+                                k === j ? +e.target.value : v,
+                              ),
+                            })
                           }
                         >
-                          {name(n)} · {rating(n)}
-                          {!available.includes(n) ? " · Busy" : ""}
-                        </option>
-                      ))}
-                    </select>
-                  ),
-              )}
-            </fieldset>
-          ))}
-          {error && <p role="status">{error}</p>}
-          <button className="cta" disabled={!!error}>
-            Save match
-          </button>
-          <button type="button" onClick={() => edit(null)}>
-            Cancel
-          </button>
+                          <option value={-2}>Choose player</option>
+                          {roster.map((n) => (
+                            <option
+                              key={n}
+                              value={n}
+                              disabled={
+                                !available.includes(n) ||
+                                (n !== id && draft.players.includes(n))
+                              }
+                            >
+                              {name(n)} · {rating(n)}
+                              {!available.includes(n) ? " · Busy" : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ),
+                )}
+              </div>
+            ))}
+          </div>
+          <p className="selectionNote" aria-live="polite">
+            {complete && !error
+              ? "Average rating gap · " +
+                Math.abs(
+                  average(draft.players.slice(0, picked / 2)) -
+                    average(draft.players.slice(picked / 2)),
+                ) +
+                " points"
+              : picked +
+                " of " +
+                draft.players.length +
+                " selected · " +
+                available.length +
+                " available"}
+          </p>
+          {error && error !== "Choose every player." && (
+            <p role="status">{error}</p>
+          )}
+          <div className="saveBar">
+            <button type="button" onClick={() => edit(null)}>
+              Cancel
+            </button>
+            <button className="cta" disabled={!!error}>
+              Save match
+            </button>
+          </div>
         </form>
       ) : (
         <>
@@ -322,24 +403,30 @@ export function Matchmaking({
           )}
           {matches.map((m, i) => (
             <div className="fixture" key={i}>
-              <strong>{when(m, timed, event.start)}</strong>
-              <p>
-                Court {m.court} ·{" "}
-                {m.players.length === 2 ? "Singles" : "Doubles"}
-              </p>
-              <b>
-                {m.players
-                  .slice(0, m.players.length / 2)
-                  .map(name)
-                  .join(" & ")}
-              </b>
-              <small>vs</small>
-              <b>
-                {m.players
-                  .slice(m.players.length / 2)
-                  .map(name)
-                  .join(" & ")}
-              </b>
+              <div className="fixtureHead">
+                <strong>{when(m, timed, event.start)}</strong>
+                <span>
+                  Court {m.court} ·{" "}
+                  {m.players.length === 2 ? "Singles" : "Doubles"}
+                </span>
+              </div>
+              <div className="fixtureTeams">
+                {[0, 1].map((side) => (
+                  <div key={side}>
+                    {m.players
+                      .slice(
+                        (side * m.players.length) / 2,
+                        ((side + 1) * m.players.length) / 2,
+                      )
+                      .map((id) => (
+                        <div key={id}>
+                          <Avatar name={name(id)} />
+                          {name(id)}
+                        </div>
+                      ))}
+                  </div>
+                ))}
+              </div>
               {canEdit && (
                 <div className="pair">
                   <button
@@ -372,6 +459,7 @@ export function Matchmaking({
           <h3>Event roles</h3>
           {roster.map((id) => (
             <div className="roleLine" key={id}>
+              <Avatar name={name(id)} />
               <b>{name(id)}</b>
               {owner && id !== creator ? (
                 <select

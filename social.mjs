@@ -58,8 +58,16 @@ await d.locator("textarea").fill("Meet at the entrance?");
 await d.locator("input[type=file]").setInputFiles("test-results/court.png");
 await d.getByText("Remove photo").waitFor();
 await d.getByLabel("Send message").click();
+const threadHeight = () =>
+  d.locator(".thread").evaluate((el) => el.scrollHeight);
+const before = await threadHeight();
 await d.getByLabel("React", { exact: true }).last().click();
-await d.getByText("🏸").first().click();
+await d.locator(".reactions").waitFor();
+if ((await threadHeight()) !== before)
+  throw Error("Reaction picker shifted chat");
+await d.locator(".reactions").getByText("🏸").click();
+await d.locator(".reactions").waitFor({ state: "hidden" });
+await d.locator(".tools").getByText("🏸").waitFor();
 await snap("thread");
 await d.getByLabel("Back").click();
 await d.locator(".row").nth(1).click();

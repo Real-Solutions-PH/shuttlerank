@@ -15,6 +15,7 @@ import "leaflet/dist/leaflet.css";
 import "@fontsource-variable/archivo";
 import {
   ArrowLeft,
+  Shuffle,
   Crown,
   ShieldCheck,
   Star,
@@ -918,7 +919,19 @@ function App() {
         </article>
       </main>
       <dialog
-        className={page === "Court details" ? "venue" : ""}
+        className={
+          page === "Court details"
+            ? "venue"
+            : [
+                  "Event",
+                  "Create event",
+                  "Matchmaking",
+                  "Court queue",
+                  "Record game",
+                ].includes(page)
+              ? "eventScreen"
+              : ""
+        }
         aria-label={page}
         ref={dialog}
         onCancel={() => P("")}
@@ -930,6 +943,19 @@ function App() {
             </button>
           )}
           <b>{page === "Court details" ? c.name : page}</b>
+          {page === "Event" &&
+            (e.host || (joined && plan.admins.includes(-1))) && (
+              <button
+                className="cta manageMatches"
+                onClick={() => {
+                  setAssigned(null);
+                  P("Matchmaking");
+                }}
+              >
+                <Shuffle aria-hidden />
+                Matchmaking
+              </button>
+            )}
           {(page === "My profile" || page === "Player") && (
             <button className="helpLink" onClick={() => P("Help")}>
               Help
@@ -1451,15 +1477,15 @@ function App() {
                     <p>{e.cancel || "Ask the host before joining."}</p>
                   </details>
                 </div>
-                {(joined || e.host) && (
+                {joined && !plan.admins.includes(-1) && (
                   <button
-                    className={e.host ? "cta" : "scheduleLink"}
+                    className="scheduleLink"
                     onClick={() => {
                       setAssigned(null);
                       P("Matchmaking");
                     }}
                   >
-                    Matchmaking
+                    <Shuffle aria-hidden /> Matchmaking
                   </button>
                 )}
                 {!e.host && !joined && action("joined:" + event, "Join event")}

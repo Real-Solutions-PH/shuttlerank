@@ -198,7 +198,36 @@ export function Discussion({
     return seed;
   });
   const thread = useRef<HTMLDivElement>(null);
+  const [anchor, setAnchor] = useState({ left: 0, top: 0 });
   const [reacting, pick] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    if (reacting === null) return;
+    const close = () => pick(null);
+    function outside(e: Event) {
+      if (
+        e.target instanceof Element &&
+        !e.target.closest('.reactions,[aria-label="React"]')
+      )
+        close();
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape, true);
+    document.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape, true);
+      document.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [reacting]);
   useLayoutEffect(() => {
     const el = thread.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -263,7 +292,29 @@ export function Discussion({
                   <button
                     aria-label="React"
                     aria-expanded={reacting === i}
-                    onClick={() => pick(reacting === i ? null : i)}
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const bubble =
+                        e.currentTarget
+                          .closest(".bubble")
+                          ?.getBoundingClientRect() ?? rect;
+                      const bounds = thread.current?.getBoundingClientRect();
+                      const above = bubble.top - 62;
+                      const below = bubble.bottom + 6;
+                      setAnchor({
+                        left: Math.max(
+                          10,
+                          Math.min(innerWidth - 210, rect.left - 14),
+                        ),
+                        top:
+                          above >= (bounds?.top ?? 0)
+                            ? above
+                            : below + 56 <= (bounds?.bottom ?? innerHeight)
+                              ? below
+                              : Math.max(6, rect.top - 62),
+                      });
+                      pick(reacting === i ? null : i);
+                    }}
                   >
                     <SmilePlus />
                     {post.reactions.join(" ")}
@@ -283,7 +334,13 @@ export function Discussion({
                   )}
                 </div>
                 {reacting === i && (
-                  <div className="reactions">
+                  <div
+                    className="reactions"
+                    style={anchor}
+                    role="group"
+                    aria-label="Reactions"
+                    onClick={() => pick(null)}
+                  >
                     {["👍", "❤️", "🏸", "🔥"].map((r) => (
                       <button
                         aria-pressed={post.reactions.includes(r)}
@@ -304,7 +361,6 @@ export function Discussion({
                         }
                       >
                         {r}
-                        {post.reactions.includes(r) ? " 1" : ""}
                       </button>
                     ))}
                   </div>
