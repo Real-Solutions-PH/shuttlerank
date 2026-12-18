@@ -94,12 +94,22 @@ const initial = [
     id
   ],
   host: false,
+  ranked: id === 0 || id === 2,
+  fee: [300, 250, 350, 280][id],
+  solo: id !== 3,
+  capacity: [8, 12, 8, 12][id],
+  attending: [6, 8, 7, 6][id],
   friend: "",
   level: ["All levels", "Beginner", "Intermediate", "All levels"][id],
 }));
 const tabs = ["Courts", "Events & groups", "Players"];
 const home: L.LatLngTuple = [14.569, 121.041];
 function App() {
+  const [level, setLevel] = useState(localStorage.skill || "Any level");
+  const [mode, setMode] = useState("Any format");
+  const [result, record] = useState("");
+  const [solo, soloOnly] = useState(true);
+
   const [friend, setFriend] = useState("");
   const [tab, T] = useState(0),
     [q, Q] = useState(""),
@@ -229,13 +239,25 @@ function App() {
     };
   }, [visible.join(",")]);
   useEffect(() => {
-    if (page) dialog.current?.showModal();
-    else dialog.current?.close();
+    if (page) {
+      dialog.current?.showModal();
+      dialog.current?.scrollTo(0, 0);
+    } else dialog.current?.close();
   }, [page]);
   const c = courts[id],
     e = events[event],
     confirmed = has("confirmed"),
     disputed = has("disputed");
+  const matches = events.flatMap((g, i) =>
+    near.includes(g.id) &&
+    !g.host &&
+    (!solo || g.solo) &&
+    (level === "Any level" || g.level === "All levels" || g.level === level) &&
+    (mode === "Any format" || g.ranked === (mode === "Ranked"))
+      ? [i]
+      : [],
+  );
+  const joined = has(e.name + e.time);
   function item(name: string, sub: string, click: () => void, art: any) {
     return (
       <button className="row" key={name + sub} onClick={click}>
@@ -251,7 +273,14 @@ function App() {
   function game(g: typeof e, i: number) {
     return item(
       g.name,
-      g.time + " · " + courts[g.id].name,
+      g.time +
+        " · " +
+        courts[g.id].name +
+        " · " +
+        g.level +
+        " · " +
+        (g.ranked ? "Ranked" : "Casual") +
+        (g.solo ? " · Solo welcome" : ""),
       () => {
         E(i);
         I(g.id);
@@ -446,6 +475,12 @@ function App() {
         </section>
         <article>
           <div id="map" />
+          {tab === 0 && (
+            <button className="finder" onClick={() => P("Game finder")}>
+              <Search />
+              Find my game
+            </button>
+          )}
           <button
             aria-label="Center Metro Manila"
             className="locate"
@@ -464,9 +499,79 @@ function App() {
             <X />
           </button>
         </div>
+        {page === "Game finder" && (
+          <>
+            <div className="poster">
+              <b>Find your game.</b>
+              <span>Meet your next doubles partner.</span>
+            </div>
+            <div className="preferences">
+              <label>
+                My level
+                <select
+                  value={level}
+                  onChange={(ev) => {
+                    setLevel(ev.target.value);
+                    localStorage.skill = ev.target.value;
+                  }}
+                >
+                  {["Any level", "Beginner", "Intermediate", "Advanced"].map(
+                    (v) => (
+                      <option key={v}>{v}</option>
+                    ),
+                  )}
+                </select>
+              </label>
+              <label>
+                Play style
+                <select
+                  value={mode}
+                  onChange={(ev) => setMode(ev.target.value)}
+                >
+                  <option>Any format</option>
+                  <option>Casual</option>
+                  <option>Ranked</option>
+                </select>
+              </label>
+            </div>
+            <label className="solo">
+              <input
+                type="checkbox"
+                checked={solo}
+                onChange={(ev) => soloOnly(ev.target.checked)}
+              />
+              I'm coming alone
+            </label>
+            <h3>Games in this map area</h3>
+            {matches.map((i) => game(events[i], i))}
+            {!matches.length && (
+              <>
+                <p>No games fit these choices here.</p>
+                <button
+                  onClick={() => {
+                    Q("");
+                    F(false);
+                    C(false);
+                    reset();
+                    setLevel("Any level");
+                    localStorage.removeItem("skill");
+                    setMode("Any format");
+                    soloOnly(false);
+                  }}
+                >
+                  <LocateFixed />
+                  Show all local games
+                </button>
+              </>
+            )}
+          </>
+        )}
         {page === "Court details" && (
           <>
-            <h1>{c.name}</h1>
+            <div className="poster">
+              <b>{c.name}</b>
+              <span>{c.area}</span>
+            </div>
             <p>
               {c.area} · ₱{c.price} per hour
             </p>
@@ -504,6 +609,11 @@ function App() {
                   time: String(f.get("time")).replace("T", " · "),
                   id,
                   host: true,
+                  ranked: f.has("ranked"),
+                  solo: f.has("solo"),
+                  fee: Number(f.get("fee")),
+                  capacity: Number(f.get("capacity")),
+                  attending: 1,
                   friend: String(f.get("friend")),
                   level: String(f.get("level")),
                 },
@@ -563,6 +673,37 @@ function App() {
                 <option>Advanced</option>
               </select>
             </label>
+            <div className="preferences">
+              <label>
+                Fee per player (₱)
+                <input
+                  name="fee"
+                  type="number"
+                  required
+                  min="0"
+                  defaultValue="0"
+                />
+              </label>
+              <label>
+                Player limit
+                <input
+                  name="capacity"
+                  type="number"
+                  required
+                  min="4"
+                  max="100"
+                  defaultValue="8"
+                />
+              </label>
+            </div>
+            <label className="solo">
+              <input name="solo" type="checkbox" defaultChecked />
+              Welcome solo players
+            </label>
+            <label className="solo">
+              <input name="ranked" type="checkbox" />
+              Rated matches
+            </label>
             <p>Demo only. Creating an event does not reserve a court.</p>
             <button className="cta">
               <Plus />
@@ -572,13 +713,57 @@ function App() {
         )}
         {page === "Event" && (
           <>
-            <h1>{e.name}</h1>
+            <div className="poster">
+              <b>{e.name}</b>
+              <span>
+                {e.ranked ? "Ranked doubles" : "Casual doubles"} ·{" "}
+                {e.fee ? "₱" + e.fee + " per player" : "Free"}
+              </span>
+            </div>
             <p>
               {e.time} · {e.level}
             </p>
             <p>
               {c.name}, {c.area}
             </p>
+            <div className="fit">
+              <strong>
+                {joined
+                  ? "You're in!"
+                  : e.host
+                    ? "You're hosting"
+                    : e.solo
+                      ? "Come on your own"
+                      : "Bring a partner"}
+              </strong>
+              <p>
+                {e.solo
+                  ? "Partners rotate after each game."
+                  : "Pairs play together."}{" "}
+                {e.ranked
+                  ? "Only confirmed scores count toward your rating."
+                  : "Your rating stays the same."}
+              </p>
+              {e.capacity && (
+                <b>
+                  {e.capacity - e.attending - Number(joined)} spots left ·{" "}
+                  {e.attending + Number(joined)} of {e.capacity} playing
+                </b>
+              )}
+            </div>
+            {!e.host && (
+              <button
+                className="row"
+                onClick={() => {
+                  N(event);
+                  P("Group");
+                }}
+              >
+                <Users />
+                {groups[event]}
+                <ChevronRight />
+              </button>
+            )}
             {e.friend && (
               <p>Invitation ready for {e.friend}. Copy it to share.</p>
             )}
@@ -592,6 +777,9 @@ function App() {
                   c.name,
                   c.area,
                   e.level,
+                  e.ranked ? "Ranked" : "Casual",
+                  e.solo ? "Solo welcome" : "Bring a partner",
+                  e.fee ? "₱" + e.fee + " per player" : "Free",
                   "ShuttleRank demo",
                 ].join(" • ");
                 const message =
@@ -638,8 +826,17 @@ function App() {
                 Math.min(30, Math.max(21, Math.min(a, b) + 2))
               )
                 return alert("Play to 21, win by two, capped at 30.");
-              S([...saved, "Pending · " + a + "–" + b + " · " + e.name]);
-              P("My profile");
+              const line =
+                (e.ranked ? "Pending" : "Casual") +
+                " · " +
+                a +
+                "–" +
+                b +
+                " · " +
+                e.name;
+              S([...saved, line]);
+              record(line);
+              P("Game recap");
             }}
           >
             {["You & Ana", "Ben & Carlo"].map((t) => (
@@ -650,9 +847,48 @@ function App() {
             ))}
             <button className="cta">
               <Check />
-              Submit for confirmation
+              {e.ranked ? "Submit for confirmation" : "Save casual game"}
             </button>
           </form>
+        )}
+        {page === "Game recap" && (
+          <>
+            <div className="poster">
+              <b>Good game!</b>
+              <span>{result}</span>
+            </div>
+            <p>
+              {e.ranked
+                ? "Waiting for your opponents to confirm. Your rating hasn’t changed."
+                : "Saved to your history. Casual games don't affect your rating."}
+            </p>
+            <h3>Play together again</h3>
+            {people.slice(0, 3).map((p, i) =>
+              item(
+                p,
+                has(p) ? "Connected" : "View player",
+                () => {
+                  N(i);
+                  P("Player");
+                },
+                <em>{p[0]}</em>,
+              ),
+            )}
+            <button
+              className="cta"
+              onClick={() => {
+                setFriend(people[0]);
+                P("Create event");
+              }}
+            >
+              <CalendarDays />
+              Plan another game with Ana
+            </button>
+            <button onClick={() => P("My profile")}>
+              <Trophy />
+              My progress
+            </button>
+          </>
         )}
         {page === "Group" && (
           <>
@@ -711,10 +947,26 @@ function App() {
               </>
             )}
             {saved
-              .filter((s) => s.startsWith("Pending ·"))
+              .filter(
+                (s) => s.startsWith("Pending ·") || s.startsWith("Casual ·"),
+              )
               .map((s, i) => (
                 <p key={i}>{s}</p>
               ))}
+            {people.some(has) && <h3>My partners</h3>}
+            {people.map(
+              (p, i) =>
+                has(p) &&
+                item(
+                  p,
+                  "Play again",
+                  () => {
+                    N(i);
+                    P("Player");
+                  },
+                  <em>{p[0]}</em>,
+                ),
+            )}
             <h3>My events</h3>
             {events.map(
               (g, i) => (g.host || has(g.name + g.time)) && game(g, i),

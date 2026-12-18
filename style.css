@@ -500,3 +500,97 @@ main {
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 }
+.finder {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 501;
+  white-space: nowrap;
+  background: var(--pine);
+  color: white;
+  box-shadow: 0 3px 12px #00291c45;
+  border: 2px solid white;
+  border-radius: 30px;
+  height: 46px;
+  padding-inline: 19px;
+}
+.finder:hover {
+  background: #09392e;
+}
+.finder svg {
+  color: var(--lime);
+}
+.poster {
+  margin: 14px 0 20px;
+  border-radius: 16px;
+  background:
+    linear-gradient(95deg, #04392f 16%, #04392fe6 49%, #04392f11),
+    url("/arena.svg") right 58%/64% auto no-repeat,
+    #04392f;
+  color: white;
+  display: grid;
+  align-content: center;
+  gap: 7px;
+  min-height: 126px;
+  padding: 20px;
+}
+.poster b {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -1.1px;
+  line-height: 1.05;
+  max-width: 85%;
+}
+.poster span {
+  color: var(--lime);
+  font-weight: 700;
+  max-width: 75%;
+}
+.preferences {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.preferences label {
+  min-width: 0;
+  font-size: 14px;
+}
+.preferences select {
+  padding: 10px 6px;
+  background: white;
+}
+label.solo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 8px 0;
+}
+.solo input {
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  accent-color: var(--pine);
+}
+.fit {
+  padding: 16px;
+  background: #eff7f1;
+  border-radius: 14px;
+}
+.fit p {
+  margin: 6px 0 12px;
+  line-height: 1.5;
+}
+.fit b {
+  font-size: 14px;
+  color: var(--pine);
+}
+dialog .row small {
+  text-align: left;
+  margin-top: 5px;
+  line-height: 1.45;
+}
+dialog em {
+  flex: none;
+}
