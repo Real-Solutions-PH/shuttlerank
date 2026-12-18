@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ShuttleRank</string>
+    <string name="title_activity_main">ShuttleRank</string>
+    <string name="package_name">ph.realsolutions.shuttlerank</string>
+    <string name="custom_url_scheme">ph.realsolutions.shuttlerank</string>
+</resources>
