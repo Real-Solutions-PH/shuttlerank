@@ -6,7 +6,6 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "@fontsource-variable/archivo";
 import {
-  MapPinned,
   CalendarDays,
   Users,
   Plus,
@@ -145,8 +144,16 @@ function App() {
     [failed, H] = useState(false);
   const [panel, switchPanel] = useState(0);
   const [, refresh] = useState(0);
+  const restore = useRef(0);
   const stack = useRef<
-    { page: string; panel: number; id: number; index: number; event: number }[]
+    {
+      scroll: number;
+      page: string;
+      panel: number;
+      id: number;
+      index: number;
+      event: number;
+    }[]
   >([]);
   function P(next: string) {
     if (!next) stack.current = [];
@@ -161,7 +168,14 @@ function App() {
         "Game finder",
       ].includes(page)
     )
-      stack.current.push({ page, panel, id, index, event });
+      stack.current.push({
+        scroll: dialog.current?.scrollTop || 0,
+        page,
+        panel,
+        id,
+        index,
+        event,
+      });
     switchPanel(0);
     setPage(next);
     dialog.current?.scrollTo(0, 0);
@@ -173,6 +187,7 @@ function App() {
     N(prev.index);
     E(prev.event);
     switchPanel(prev.panel);
+    restore.current = prev.page === "Court details" ? prev.scroll : 0;
     setPage(prev.page);
     dialog.current?.scrollTo(0, 0);
   }
@@ -207,6 +222,7 @@ function App() {
     };
   }, [page, tab, panel, index, id, event]);
   const [loading, setLoading] = useState(true);
+  const pinching = useRef(false);
   const map = useRef<L.Map | null>(null),
     dialog = useRef<HTMLDialogElement>(null);
   function reset() {
@@ -230,6 +246,7 @@ function App() {
       .addTo(m);
     const update = () => B(m.getBounds());
     m.on("moveend resize", update);
+    m.on("dragend boxzoomend", () => setClosed(true));
     update();
     const observer = new ResizeObserver(() =>
       m.invalidateSize({ animate: false, debounceMoveend: true }),
@@ -307,7 +324,8 @@ function App() {
   useEffect(() => {
     if (page) {
       dialog.current?.showModal();
-      dialog.current?.scrollTo(0, 0);
+      dialog.current?.scrollTo(0, restore.current);
+      restore.current = 0;
     } else dialog.current?.close();
   }, [page]);
   const c = courts[id],
@@ -380,8 +398,19 @@ function App() {
     return item(
       g.name,
       <span className="eventMeta">
-        <time dateTime={g.start}>{g.time}</time>
-        <span>{courts[g.id].name}</span>
+        <time dateTime={g.start}>
+          {new Date(g.start).toLocaleTimeString("en-PH", {
+            hour: "numeric",
+            minute: "2-digit",
+            ...(page === "Court details" ? { weekday: "short" as const } : {}),
+          })}{" "}
+          ·{" "}
+          {page === "Court details"
+            ? g.fee
+              ? "₱" + g.fee + " / player"
+              : "Free"
+            : courts[g.id].name}
+        </time>
         <span>
           {g.level} · {g.ranked ? "Ranked" : "Casual"}
           {g.solo ? " · Solo welcome" : ""}
@@ -392,7 +421,13 @@ function App() {
         I(g.id);
         P("Event");
       },
-      <em>{has("joined:" + i) || g.host ? <Check /> : <CalendarDays />}</em>,
+      <em className="dateBlock">
+        <span>
+          {new Date(g.start).toLocaleDateString("en-PH", { month: "short" })}
+        </span>
+        <b>{new Date(g.start).getDate()}</b>
+        {(has("joined:" + i) || g.host) && <Check aria-label="Going" />}
+      </em>,
       i,
     );
   }
@@ -417,13 +452,14 @@ function App() {
     <>
       <header>
         <div className="brand">
-          <img width="34" src="/pace.svg" alt="" />
+          <img width="34" src="/mark.svg" alt="" />
           ShuttleRank
         </div>
-        <nav>
-          {[MapPinned, CalendarDays, Users].map((Icon, i) => (
+        <nav aria-label="Explore">
+          {[MapPin, CalendarDays, Users].map((Icon, i) => (
             <button
               key={i}
+              aria-current={tab === i ? "page" : undefined}
               className={tab === i ? "active" : ""}
               onClick={() => {
                 T(i);
@@ -431,13 +467,40 @@ function App() {
                 Q("");
               }}
             >
-              <Icon />
+              {i === 0 ? (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="23"
+                  height="23"
+                >
+                  <rect
+                    x="2"
+                    y="4"
+                    width="20"
+                    height="16"
+                    rx="2"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    fill={tab === 0 ? "currentColor" : "none"}
+                  />
+                  <path
+                    d="M12 4v16M6 4v16M18 4v16M6 12h12"
+                    fill="none"
+                    stroke={tab === 0 ? "white" : "currentColor"}
+                    strokeWidth="1.4"
+                  />
+                </svg>
+              ) : (
+                <Icon strokeWidth={i === tab ? 2.6 : 1.7} />
+              )}
               {tabs[i]}
             </button>
           ))}
         </nav>
         <button
-          className="cta"
+          className="newGame"
+          aria-label="Create event"
           onClick={() => {
             I(near[0] ?? 0);
             setFriend("");
@@ -445,14 +508,14 @@ function App() {
           }}
         >
           <Plus />
-          Create event
+          Create
         </button>
         <button
           aria-label="My profile"
           className="avatar"
           onClick={() => P("My profile")}
         >
-          JR
+          <span>JR</span>
         </button>
       </header>
       <main>
@@ -586,7 +649,37 @@ function App() {
           </div>
         </Drawer>
         <article>
-          <div id="map" />
+          <div
+            id="map"
+            onClickCapture={() => setClosed(true)}
+            onWheel={() => setClosed(true)}
+            onTouchStartCapture={(ev) => {
+              if (ev.touches.length > 1) pinching.current = true;
+            }}
+            onTouchCancel={() => {
+              pinching.current = false;
+            }}
+            onTouchEndCapture={(ev) => {
+              if (pinching.current && !ev.touches.length) {
+                pinching.current = false;
+                setClosed(true);
+              }
+            }}
+            onKeyDownCapture={(ev) => {
+              if (
+                [
+                  "ArrowUp",
+                  "ArrowDown",
+                  "ArrowLeft",
+                  "ArrowRight",
+                  "+",
+                  "-",
+                  "Enter",
+                ].includes(ev.key)
+              )
+                setClosed(true);
+            }}
+          />
           {tab === 0 && (
             <button className="finder" onClick={() => P("Game finder")}>
               <Search />
@@ -596,7 +689,10 @@ function App() {
           <button
             aria-label="Center Metro Manila"
             className="locate"
-            onClick={reset}
+            onClick={() => {
+              setClosed(true);
+              reset();
+            }}
           >
             <LocateFixed />
           </button>
@@ -604,14 +700,19 @@ function App() {
           {failed && <aside>Map unavailable · Use the court list</aside>}
         </article>
       </main>
-      <dialog aria-label={page} ref={dialog} onCancel={() => P("")}>
+      <dialog
+        className={page === "Court details" ? "venue" : ""}
+        aria-label={page}
+        ref={dialog}
+        onCancel={() => P("")}
+      >
         <div className="top">
           {stack.current.length > 0 && (
             <button onClick={back} aria-label="Back">
               ←
             </button>
           )}
-          <b>{page}</b>
+          <b>{page === "Court details" ? c.name : page}</b>
           <button aria-label="Close" onClick={() => P("")}>
             <X />
           </button>
@@ -684,18 +785,43 @@ function App() {
           </>
         )}
         {page === "Court details" && (
-          <>
-            <div className="poster">
-              <b>{c.name}</b>
-              <span>
-                ★ {review.mean} · {review.reviews.length} reviews · {c.area}
-              </span>
+          <div className="venueBody">
+            <div className="venueIntro">
+              <div className={"art a" + (id % 4)} />
+              <div>
+                <button
+                  className="place"
+                  aria-label={"Show " + c.area + " on map"}
+                  onClick={() => {
+                    Q("");
+                    T(0);
+                    C(false);
+                    F(false);
+                    setClosed(true);
+                    map.current?.setView(c.pos, 15);
+                    P("");
+                  }}
+                >
+                  <MapPin />
+                  {c.area}
+                </button>
+                <button
+                  className="scoreLink"
+                  onClick={() =>
+                    document
+                      .getElementById("venue-reviews")
+                      ?.scrollIntoView({ block: "start" })
+                  }
+                >
+                  ★ {review.mean} <u>{review.reviews.length} reviews</u>
+                </button>
+              </div>
             </div>
-            <div className="duo">
+            <div className="availability">
               <b>₱{c.price} / hour</b>
-              <strong>
+              <span className={c.free ? "green" : ""}>
                 {c.free ? c.free + " available now" : "Fully booked"}
-              </strong>
+              </span>
             </div>
             <button
               className="cta"
@@ -707,63 +833,47 @@ function App() {
               <Plus />
               Schedule an event
             </button>
-            <Tabs
-              options={["Schedule", "Top players", "Reviews"]}
-              current={panel}
-              change={switchPanel}
-            />
-            {panel === 0 && (
-              <>
-                <h3>Upcoming events</h3>
-                {upcoming.map((i) => game(events[i], i))}
-                {!upcoming.length && <p>No upcoming games.</p>}
-              </>
-            )}
-            {panel === 1 && (
-              <>
-                <h3>Court leaderboard</h3>
-                <p>Players by doubles rating · Past 60 days</p>
-                {ladder
-                  .filter((r) => r.sites.some((s) => s.court === id))
-                  .sort(
-                    (a, b) =>
-                      b.rating - a.rating ||
-                      b.sites.find((s) => s.court === id)!.count -
-                        a.sites.find((s) => s.court === id)!.count,
-                  )
-                  .map((r, i) => {
-                    const site = r.sites.find((s) => s.court === id)!;
-                    return item(
-                      r.name,
-                      r.rating +
-                        " pts · " +
-                        site.visits +
-                        (site.visits === 1 ? " visit · " : " visits · ") +
-                        site.count +
-                        " games",
-                      () => openPlayer(r.id),
-                      <em>#{i + 1}</em>,
-                    );
-                  })}
-              </>
-            )}
-            {panel === 2 && (
-              <Reviews key={id} id={id} refresh={() => refresh((n) => n + 1)} />
-            )}
-            <button
-              onClick={() => {
-                Q("");
-                T(0);
-                C(false);
-                F(false);
-                map.current?.setView(c.pos, 15);
-                P("");
-              }}
-            >
-              <MapPin />
-              Show on map
-            </button>
-          </>
+            <h2>Upcoming events</h2>
+            {upcoming.map((i) => game(events[i], i))}
+            {!upcoming.length && <p>No events scheduled yet.</p>}
+            <h2>Top players</h2>
+            <p>Doubles rating · Activity here in the last 60 days</p>
+            <div className="standing headings">
+              <span>#</span>
+              <span>Player</span>
+              <span>Visits</span>
+              <span>Games</span>
+              <span>Rating</span>
+            </div>
+            {ladder
+              .filter((r) => r.sites.some((s) => s.court === id))
+              .sort(
+                (a, b) =>
+                  b.rating - a.rating ||
+                  b.sites.find((s) => s.court === id)!.count -
+                    a.sites.find((s) => s.court === id)!.count,
+              )
+              .map((r, i) => {
+                const site = r.sites.find((s) => s.court === id)!;
+                return (
+                  <button
+                    className="standing"
+                    key={r.id}
+                    onClick={() => openPlayer(r.id)}
+                  >
+                    <span>{i + 1}</span>
+                    <b>{r.name}</b>
+                    <span>{site.visits}</span>
+                    <span>{site.count}</span>
+                    <b>{r.rating.toLocaleString("en-US")}</b>
+                  </button>
+                );
+              })}
+            <h2 id="venue-reviews">
+              Reviews <span>★ {review.mean} / 5</span>
+            </h2>
+            <Reviews key={id} id={id} refresh={() => refresh((n) => n + 1)} />
+          </div>
         )}
         {page === "Create event" && (
           <form

@@ -76,7 +76,12 @@ export function Reviews({ id, refresh }: { id: number; refresh: () => void }) {
     <>
       {reviews.map((r) => (
         <div className="note" key={r.author}>
-          <b>{r.author}</b> · {r.stars} ★<p>{r.body}</p>
+          <b>{r.author}</b>
+          <span className="reviewStars" aria-label={r.stars + " out of 5"}>
+            {"★".repeat(r.stars)}
+            {"☆".repeat(5 - r.stars)}
+          </span>
+          <p>{r.body}</p>
         </div>
       ))}
       {edit ? (

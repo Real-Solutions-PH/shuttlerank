@@ -32,6 +32,25 @@ for (const y of [160, -160]) {
 for (const width of [320, 375, 402, 430]) {
   await p.setViewportSize({ width, height: 844 });
   const icon = await p.locator(".row em").first().boundingBox();
-  assert.equal(icon.width, icon.height);
+  assert.equal(icon.width, 44);
+}
+await p.setViewportSize({ width: 402, height: 874 });
+await p.waitForTimeout(400);
+for (const gesture of [
+  async () => map.tap({ position: { x: 20, y: 20 } }),
+  async () => p.locator(".leaflet-control-zoom-in").click(),
+  async () => {
+    await p.mouse.move(20, 120);
+    await p.mouse.down();
+    await p.mouse.move(130, 160, { steps: 10 });
+    await p.mouse.up();
+  },
+  async () => p.getByLabel("Center Metro Manila").click(),
+]) {
+  await gesture();
+  await p.waitForTimeout(550);
+  assert.equal(await grip.getAttribute("aria-expanded"), "false");
+  await grip.tap();
+  await p.waitForTimeout(450);
 }
 await b.close();
