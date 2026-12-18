@@ -14,7 +14,7 @@ export function ProfileHeader({
   left,
   rating,
   rank,
-  record,
+  wins,
   confirmed,
 }: {
   name: string;
@@ -22,8 +22,8 @@ export function ProfileHeader({
   left: boolean;
   rating: number;
   rank?: string;
-  record?: string;
-  confirmed?: number;
+  wins: number;
+  confirmed: number;
 }) {
   return (
     <>
@@ -45,8 +45,23 @@ export function ProfileHeader({
           {rank ? "Local rank" : "Provisional"}
         </div>
         <div>
-          <b>{record ?? confirmed + " / 10"}</b>
-          {record ? "Wins / losses" : "Confirmed"}
+          <b>
+            {confirmed
+              ? ((100 * wins) / confirmed).toLocaleString("en-US", {
+                  maximumFractionDigits: 1,
+                }) + "%"
+              : "—"}
+          </b>
+          Win rate
+        </div>
+        <div className="resultsLine">
+          <span>
+            {wins} wins · {confirmed - wins} losses
+          </span>
+          <span>
+            {confirmed}
+            {!rank ? " / 10" : ""} confirmed
+          </span>
         </div>
       </div>
     </>

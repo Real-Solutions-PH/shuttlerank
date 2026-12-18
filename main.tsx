@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { demand, DemandPreview, DemandChart } from "./Demand";
 import { VenueImage } from "./VenueImage";
 import { Achievements } from "./Profile";
 import { Avatar, ProfileHeader } from "./Profile";
@@ -220,6 +222,15 @@ function App() {
         return { ...g, start, time: displayTime(start) };
       }),
   ]);
+  const [clock, setClock] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setClock(new Date()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  const traffic = useMemo(
+    () => courts.map((_, i) => demand(events, i, clock)),
+    [events, clock],
+  );
   const [saved, S] = useState<string[]>(() =>
     JSON.parse(localStorage.actions || "[]"),
   );
@@ -730,6 +741,7 @@ function App() {
                         {a.area} <Star fill="currentColor" aria-label="Rated" />{" "}
                         {ratings(i).mean} ({ratings(i).reviews.length})
                       </small>
+                      <DemandPreview data={traffic[i]} />
                     </span>
                     <div>
                       <b>
@@ -863,10 +875,59 @@ function App() {
             </button>
           )}
           <b>{page === "Court details" ? c.name : page}</b>
+          {(page === "My profile" || page === "Player") && (
+            <button className="helpLink" onClick={() => P("Help")}>
+              Help
+            </button>
+          )}
           <button aria-label="Close" onClick={() => P("")}>
             <X />
           </button>
         </div>
+        {page === "Help" && (
+          <div className="helpPage">
+            <h2>Doubles ratings</h2>
+            <p>
+              Players start at 1,500. The demo estimates ratings from win rate
+              and games played. Confirmed ranked results count. Casual games and
+              disputed scores don’t change your rating.
+            </p>
+            <h3>Win rate</h3>
+            <p>
+              Wins divided by confirmed games, shown as a percentage. Pending
+              scores don’t count.
+            </p>
+            <h3>Why is my rank blank?</h3>
+            <p>
+              Your rating is provisional until you have 10 confirmed matches.
+              For example, 7 / 10 means you need three more.
+            </p>
+            <h3>Local and court rankings</h3>
+            <p>
+              Players with the same doubles rating share a local rank. Court
+              leaderboards include players active there in the last 60 days.
+              More games at that venue break ties, followed by more wins.
+              Players still tied share a rank.
+            </p>
+            <h3>Choosing a game</h3>
+            <p>
+              The host sets the session level. Your rating doesn’t restrict
+              which events you can join. Achievements track participation
+              without changing your rating.
+            </p>
+            <h3>Hourly demand</h3>
+            <p>
+              Nearby courts show the earliest peak hour from now through the
+              next six days. Each event counts once in every hour it overlaps. A
+              6–8 PM game counts at 6 PM and 7 PM.
+            </p>
+            <p>
+              Tap or slide across the chart to check an hour. Zero events means
+              none are listed. Walk-ins and outside bookings may still use the
+              venue.
+            </p>
+          </div>
+        )}
         {page === "Game finder" && (
           <>
             <fieldset className="pick">
@@ -1043,6 +1104,10 @@ function App() {
               <Plus />
               Schedule an event
             </button>
+            <DemandChart
+              key={id + "-" + clock.toDateString()}
+              data={traffic[id]}
+            />
             <h2>Upcoming events</h2>
             {upcoming.map((i) => game(events[i], i))}
             {!upcoming.length && <p>No events scheduled yet.</p>}
@@ -1572,23 +1637,10 @@ function App() {
               rank={
                 "#" + (ladder.findIndex((r) => r.rating === profile.rating) + 1)
               }
-              record={
-                profile.wins + "–" + (profile.history.length - profile.wins)
-              }
+              wins={profile.wins}
+              confirmed={profile.history.length}
             />
-            <details className="facilities">
-              <summary>
-                How to read this rating
-                <ChevronDown />
-              </summary>
-              <p>
-                The rating starts at 1,500 and adjusts with win rate across{" "}
-                {profile.history.length} sample games. Local players with equal
-                ratings share a rank. Court rankings use games and wins at that
-                venue to break ties. The session level is chosen by the host. A
-                rating doesn’t determine which sessions you can join.
-              </p>
-            </details>
+
             <div className="partnerActions">
               {action(people[index], "Connect")}
               <button
@@ -1668,18 +1720,10 @@ function App() {
               area="Makati"
               left={false}
               rating={confirmed ? 1527 : 1512}
+              wins={confirmed ? 5 : 4}
               confirmed={confirmed ? 8 : 7}
             />
-            <details className="facilities">
-              <summary>
-                How to read this rating
-                <ChevronDown />
-              </summary>
-              <p>
-                Your doubles rating is provisional until you have 10 confirmed
-                matches.
-              </p>
-            </details>
+
             <Achievements
               key={"self"}
               sites={mySites}
