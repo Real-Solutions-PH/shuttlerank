@@ -1,0 +1,37 @@
+import { chromium } from "@playwright/test";
+import assert from "node:assert/strict";
+const b = await chromium.launch({ channel: "chrome" });
+const p = await b.newPage({
+  viewport: { width: 402, height: 874 },
+  hasTouch: true,
+});
+p.setDefaultTimeout(4000);
+p.on("pageerror", console.error);
+await p.goto("http://localhost:3188");
+const grip = p.locator(".grip");
+const map = p.locator("#map");
+const h = async () => (await map.boundingBox()).height;
+const start = await h();
+await grip.tap();
+await p.waitForTimeout(550);
+assert.ok((await h()) > start + 180);
+await p.screenshot({ path: "test-results/minimized.png" });
+await p.getByText("Events & groups", { exact: true }).click();
+await p.waitForTimeout(500);
+assert.equal(await h(), start);
+await p.screenshot({ path: "test-results/events.png" });
+for (const y of [160, -160]) {
+  const box = await grip.boundingBox();
+  await p.mouse.move(185, box.y + 20);
+  await p.mouse.down();
+  await p.mouse.move(185, box.y + 20 + y, { steps: 8 });
+  await p.mouse.up();
+  await p.waitForTimeout(500);
+  assert.equal(await grip.getAttribute("aria-expanded"), String(y < 0));
+}
+for (const width of [320, 375, 402, 430]) {
+  await p.setViewportSize({ width, height: 844 });
+  const icon = await p.locator(".row em").first().boundingBox();
+  assert.equal(icon.width, icon.height);
+}
+await b.close();

@@ -811,3 +811,93 @@ dialog .row span {
 dialog .row svg:last-child {
   margin-left: auto;
 }
+.row em {
+  flex: 0 0 42px;
+  height: 42px;
+}
+.row > span {
+  flex: 1;
+}
+.eventMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 9px;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.eventMeta time {
+  font-weight: 700;
+  color: #39444d;
+}
+.eventMeta span:last-child {
+  width: 100%;
+}
+.grip {
+  display: none;
+}
+#results {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+@media (max-width: 920px) and (orientation: portrait),
+  (max-width: 920px) and (min-height: 541px) {
+  section {
+    background: white;
+    padding-top: 0;
+    overflow: hidden;
+    transition: height 0.22s ease-out;
+    flex-shrink: 0;
+  }
+  .grip {
+    display: flex;
+    position: relative;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    flex: none;
+    min-height: 44px;
+    width: 100%;
+    cursor: ns-resize;
+    justify-content: space-between;
+    padding: 0 17px;
+  }
+  .grip span {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #aab2b6;
+    width: 46px;
+    height: 5px;
+    border-radius: 4px;
+  }
+  .grip svg {
+    margin-left: auto;
+  }
+  section.collapsed {
+    height: 48px;
+  }
+  .collapsed #results {
+    visibility: hidden;
+  }
+  #results {
+    flex: none;
+    height: calc(
+      51 * (100dvh - 122px - var(--top) - var(--bottom)) / 100 - 44px
+    );
+  }
+  .row {
+    gap: 12px;
+  }
+  .eventMeta time,
+  .eventMeta span {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  section {
+    transition: none;
+  }
+}

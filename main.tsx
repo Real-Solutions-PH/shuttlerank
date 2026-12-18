@@ -1,3 +1,4 @@
+import { Drawer } from "./Drawer";
 import { App as NativeApp } from "@capacitor/app";
 import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -124,6 +125,7 @@ function displayTime(value: string) {
 const tabs = ["Courts", "Events & groups", "Players"];
 const home: L.LatLngTuple = [14.569, 121.041];
 function App() {
+  const [closed, setClosed] = useState(false);
   const [level, setLevel] = useState(localStorage.skill || "Any level");
   const [mode, setMode] = useState("Any format");
   const [result, record] = useState("");
@@ -229,7 +231,12 @@ function App() {
     const update = () => B(m.getBounds());
     m.on("moveend resize", update);
     update();
+    const observer = new ResizeObserver(() =>
+      m.invalidateSize({ animate: false, debounceMoveend: true }),
+    );
+    observer.observe(m.getContainer());
     return () => {
+      observer.disconnect();
       m.remove();
     };
   }, []);
@@ -351,9 +358,15 @@ function App() {
     )
     .sort((a, b) => events[a].start.localeCompare(events[b].start));
 
-  function item(name: string, sub: string, click: () => void, art: any) {
+  function item(
+    name: string,
+    sub: React.ReactNode,
+    click: () => void,
+    art: React.ReactNode,
+    key?: number,
+  ) {
     return (
-      <button className="row" key={name + sub} onClick={click}>
+      <button className="row" key={key ?? name} onClick={click}>
         {art}
         <span>
           <strong>{name}</strong>
@@ -366,20 +379,21 @@ function App() {
   function game(g: typeof e, i: number) {
     return item(
       g.name,
-      g.time +
-        " · " +
-        courts[g.id].name +
-        " · " +
-        g.level +
-        " · " +
-        (g.ranked ? "Ranked" : "Casual") +
-        (g.solo ? " · Solo welcome" : ""),
+      <span className="eventMeta">
+        <time dateTime={g.start}>{g.time}</time>
+        <span>{courts[g.id].name}</span>
+        <span>
+          {g.level} · {g.ranked ? "Ranked" : "Casual"}
+          {g.solo ? " · Solo welcome" : ""}
+        </span>
+      </span>,
       () => {
         E(i);
         I(g.id);
         P("Event");
       },
       <em>{has("joined:" + i) || g.host ? <Check /> : <CalendarDays />}</em>,
+      i,
     );
   }
   function action(key: string, label: string) {
@@ -413,6 +427,7 @@ function App() {
               className={tab === i ? "active" : ""}
               onClick={() => {
                 T(i);
+                setClosed(false);
                 Q("");
               }}
             >
@@ -441,7 +456,7 @@ function App() {
         </button>
       </header>
       <main>
-        <section>
+        <Drawer title={tabs[tab]} closed={closed} setClosed={setClosed}>
           <label className="search">
             <Search />
             <input
@@ -507,12 +522,18 @@ function App() {
               })}
             {tab === 1 && (
               <>
-                {events.map(
-                  (g, i) =>
+                {events
+                  .flatMap((g, i) =>
                     near.includes(g.id) &&
                     match(g.name + " " + courts[g.id].area) &&
-                    game(g, i),
-                )}
+                    new Date(g.start).getTime() > Date.now()
+                      ? [i]
+                      : [],
+                  )
+                  .sort((a, b) =>
+                    events[a].start.localeCompare(events[b].start),
+                  )
+                  .map((i) => game(events[i], i))}
                 <h2>Groups</h2>
                 {groups.map(
                   (g, i) =>
@@ -563,7 +584,7 @@ function App() {
               </button>
             </div>
           </div>
-        </section>
+        </Drawer>
         <article>
           <div id="map" />
           {tab === 0 && (
