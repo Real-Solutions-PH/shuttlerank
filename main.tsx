@@ -299,7 +299,90 @@ function App() {
   const pinching = useRef(false);
   const map = useRef<L.Map | null>(null),
     dialog = useRef<HTMLDialogElement>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState("");
+  const locationWatch = useRef<number | null>(null);
+  const locationLayers = useRef<L.LayerGroup | null>(null);
+  function stopLocation() {
+    if (locationWatch.current !== null)
+      navigator.geolocation.clearWatch(locationWatch.current);
+    locationWatch.current = null;
+    locationLayers.current?.remove();
+    locationLayers.current = null;
+    setLocating(false);
+  }
+  function locate() {
+    const m = map.current;
+    if (!m) return;
+    stopLocation();
+    if (!navigator.geolocation) {
+      setLocationError("Location is unavailable on this device.");
+      return;
+    }
+    setLocationError("");
+    setLocating(true);
+    let center = true;
+    const layers = L.layerGroup().addTo(m);
+    locationLayers.current = layers;
+    locationWatch.current = navigator.geolocation.watchPosition(
+      ({ coords }) => {
+        if (locationLayers.current !== layers) return;
+        setLocationError("");
+        const point: L.LatLngTuple = [coords.latitude, coords.longitude];
+        layers.clearLayers();
+        L.circle(point, {
+          radius: coords.accuracy,
+          interactive: false,
+          color: "#2375ee",
+          weight: 1,
+          opacity: 0.4,
+          fillOpacity: 0.13,
+        }).addTo(layers);
+        L.marker(point, {
+          interactive: false,
+          keyboard: false,
+          zIndexOffset: 2000,
+          icon: L.divIcon({
+            className: "positionDot",
+            iconSize: [20, 20],
+            html: '<span role="img" aria-label="Your location"></span>',
+          }),
+        }).addTo(layers);
+        if (center) {
+          m.setView(point, Math.max(m.getZoom(), 15), { animate: false });
+          center = false;
+          setLocating(false);
+        }
+      },
+      (err) => {
+        if (locationLayers.current !== layers) return;
+        if (err.code === 1) stopLocation();
+        else {
+          layers.clearLayers();
+          setLocating(false);
+        }
+        setLocationError(
+          err.code === 1
+            ? "Allow location access in Settings, then try again."
+            : "Location unavailable. Use the crosshair to retry.",
+        );
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 },
+    );
+  }
+  useEffect(() => {
+    function pause() {
+      if (document.hidden) stopLocation();
+    }
+    document.addEventListener("visibilitychange", pause);
+    return () => {
+      document.removeEventListener("visibilitychange", pause);
+      stopLocation();
+    };
+  }, []);
   function reset() {
+    setLocationError("");
+    stopLocation();
     map.current?.setView(home, 13);
   }
   useEffect(() => {
@@ -933,6 +1016,25 @@ function App() {
                 setClosed(true);
             }}
           />
+          <button
+            className="locateUser"
+            aria-label="Center on my location"
+            title="Center on my location"
+            aria-busy={locating}
+            disabled={locating}
+            onClick={locate}
+          >
+            <LocateFixed aria-hidden />
+          </button>
+          {locationError && (
+            <button
+              className="locationNotice"
+              onClick={() => setLocationError("")}
+            >
+              <span role="status">{locationError}</span>
+              <X aria-label="Dismiss" />
+            </button>
+          )}
           {loading && !failed && <aside role="status">Loading map…</aside>}
           {failed && <aside>Map unavailable · Use the court list</aside>}
         </article>
