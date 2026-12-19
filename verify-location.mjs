@@ -9,6 +9,7 @@ const p = await browser.newPage({
 });
 p.setDefaultTimeout(4000);
 await p.goto("http://localhost:3188");
+await p.getByRole("button", { name: "Continue as guest" }).click();
 const btn = p.getByLabel("Center on my location");
 const dot = p.locator(".positionDot");
 const map = p.locator("#map");

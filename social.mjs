@@ -4,6 +4,7 @@ const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
 p.setDefaultTimeout(4000);
 p.on("pageerror", console.error);
 await p.goto("http://localhost:3188");
+await p.getByRole("button", { name: "Continue as guest" }).click();
 const d = p.locator("dialog");
 const click = (s) => d.getByText(s, { exact: true }).first().click();
 const snap = (name) => p.screenshot({ path: "test-results/" + name + ".png" });

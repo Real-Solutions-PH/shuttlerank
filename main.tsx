@@ -187,7 +187,9 @@ function App() {
     [q, Q] = useState(""),
     [filter, F] = useState(false),
     [cheap, C] = useState(false),
-    [page, setPage] = useState(""),
+    [page, setPage] = useState(() =>
+      localStorage.guest === "yes" ? "" : "Welcome",
+    ),
     [id, I] = useState(0),
     [event, E] = useState(0),
     [index, N] = useState(0),
@@ -214,6 +216,7 @@ function App() {
     else if (
       page &&
       [
+        "Welcome",
         "Player",
         "Court details",
         "Event",
@@ -287,7 +290,8 @@ function App() {
   }, [events, saved]);
   useEffect(() => {
     const handle = NativeApp.addListener("backButton", () => {
-      if (page) back();
+      if (page === "Welcome") NativeApp.minimizeApp();
+      else if (page) back();
       else if (tab) T(0);
       else NativeApp.minimizeApp();
     });
@@ -1052,6 +1056,7 @@ function App() {
             ? "venue"
             : [
                   "Event",
+                  "Welcome",
                   "Sign in",
                   "Sign up",
                   "Create event",
@@ -1064,45 +1069,83 @@ function App() {
         }
         aria-label={page}
         ref={dialog}
-        onCancel={() => P("")}
+        onCancel={(ev) => {
+          ev.preventDefault();
+          if (page !== "Welcome") back();
+        }}
       >
-        <div className="top">
-          {stack.current.length > 0 && (
-            <button onClick={back} aria-label="Back">
-              <ArrowLeft />
+        {page === "Welcome" ? (
+          <section className="welcome">
+            <div className="brand">
+              <img src="/mark.svg" alt="" />
+              ShuttleRank
+            </div>
+            <h1>
+              Find your
+              <br />
+              <span>next rally.</span>
+            </h1>
+            <div className="welcomeArt">
+              <img src="/illustrations/return.svg" alt="" />
+            </div>
+            <button className="cta" onClick={() => P("Sign in")}>
+              Sign in
             </button>
-          )}
-          <b>{page === "Court details" ? c.name : page}</b>
-          {page === "Event" &&
-            (e.host || (joined && plan.admins.includes(-1))) && (
-              <button
-                className="cta manageMatches"
-                onClick={() => {
-                  setAssigned(null);
-                  P("Matchmaking");
-                }}
-              >
-                <Shuffle aria-hidden />
-                Matchmaking
+            <button className="join" onClick={() => P("Sign up")}>
+              Sign up
+            </button>
+            <button
+              onClick={() => {
+                localStorage.guest = "yes";
+                P("");
+              }}
+            >
+              Continue as guest
+            </button>
+          </section>
+        ) : (
+          <div className="top">
+            {stack.current.length > 0 && (
+              <button onClick={back} aria-label="Back">
+                <ArrowLeft />
               </button>
             )}
-          {(page === "My profile" || page === "Player") && (
-            <button className="helpLink" onClick={() => P("Help")}>
-              Help
-            </button>
-          )}
-          <button aria-label="Close" onClick={() => P("")}>
-            <X />
-          </button>
-        </div>
+            <b>{page === "Court details" ? c.name : page}</b>
+            {page === "Event" &&
+              (e.host || (joined && plan.admins.includes(-1))) && (
+                <button
+                  className="cta manageMatches"
+                  onClick={() => {
+                    setAssigned(null);
+                    P("Matchmaking");
+                  }}
+                >
+                  <Shuffle aria-hidden />
+                  Matchmaking
+                </button>
+              )}
+            {(page === "My profile" || page === "Player") && (
+              <button className="helpLink" onClick={() => P("Help")}>
+                Help
+              </button>
+            )}
+            {stack.current[0]?.page !== "Welcome" && (
+              <button aria-label="Close" onClick={() => P("")}>
+                <X />
+              </button>
+            )}
+          </div>
+        )}
         {auth && (
           <Account
             key={page}
             signup={page === "Sign up"}
             switchMode={() => P(page === "Sign up" ? "Sign in" : "Sign up")}
             complete={(name) => {
+              localStorage.removeItem("guest");
               setDemoName(name);
-              back();
+              if (stack.current[0]?.page === "Welcome") P("");
+              else back();
             }}
           />
         )}
@@ -2057,7 +2100,15 @@ function App() {
               {demoName ? (
                 <>
                   <span>Demo session</span>
-                  <button onClick={() => setDemoName("")}>Sign out</button>
+                  <button
+                    onClick={() => {
+                      setDemoName("");
+                      P("");
+                      setPage("Welcome");
+                    }}
+                  >
+                    Sign out
+                  </button>
                 </>
               ) : (
                 <>
@@ -2167,7 +2218,9 @@ function App() {
             )}
           </>
         )}
-        {!auth && <small>Demo · Changes stay on this device</small>}
+        {!auth && page !== "Welcome" && (
+          <small>Demo · Changes stay on this device</small>
+        )}
       </dialog>
     </>
   );

@@ -2887,3 +2887,72 @@ dialog.eventScreen .changeAccount button {
 .accountFlow.short p {
   margin: 6px 0;
 }
+dialog.eventScreen:has(.welcome) {
+  background: #161c22;
+  color: white;
+  padding: 0;
+  scroll-padding: 0;
+}
+dialog .welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  max-width: 510px;
+  margin: auto;
+  height: 100%;
+  min-height: calc(476px + var(--top) + var(--bottom));
+  padding: calc(24px + var(--top)) 24px calc(12px + var(--bottom));
+  gap: 10px;
+}
+.welcome .brand {
+  color: white;
+  font-size: 21px;
+}
+.welcome .brand img {
+  filter: brightness(0) invert(1);
+}
+.welcome h1 {
+  color: white;
+  font-size: clamp(42px, min(15vw, 8dvh), 76px);
+  letter-spacing: -0.055em;
+  line-height: 0.96;
+  font-weight: 900;
+  margin: clamp(4px, 3vh, 26px) 0 0;
+  z-index: 1;
+}
+.welcome h1 span {
+  color: var(--lime);
+}
+.welcomeArt {
+  flex: 1;
+  min-height: 100px;
+  margin: -22px -24px 6px;
+  position: relative;
+  background:
+    linear-gradient(#161c22, transparent 45%, transparent 87%, #161c22),
+    url(/arena.svg) center 70% / cover;
+}
+.welcomeArt img {
+  position: absolute;
+  width: 94%;
+  height: 90%;
+  bottom: 5%;
+  left: 2%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+dialog.eventScreen .welcome button {
+  margin: 0;
+  flex: none;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 700;
+}
+dialog.eventScreen .welcome button:not(.cta) {
+  color: white;
+  background: transparent;
+}
+.welcome button.join {
+  border: 1px solid #97a1ae;
+}

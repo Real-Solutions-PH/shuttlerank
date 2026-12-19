@@ -15,6 +15,11 @@ async function snap(name) {
   );
   await p.screenshot({ path: "test-results/" + name + ".png" });
 }
+await snap("welcome");
+await click("Sign up");
+await click("Back");
+await click("Continue as guest");
+await p.reload();
 await p.getByLabel("My profile").click();
 await click("Sign in");
 await snap("signin");
@@ -43,6 +48,7 @@ await d.getByLabel("Email address").fill("test@example.com");
 await click("Continue");
 await d.getByLabel("Verification code").fill("246810");
 await click("Sign in");
+await p.getByLabel("My profile").click();
 await click("Friends");
 await d.locator(".friendEmpty").scrollIntoViewIfNeeded();
 await snap("friendsArt");

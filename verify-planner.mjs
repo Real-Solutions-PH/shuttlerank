@@ -4,6 +4,7 @@ const b = await chromium.launch({ channel: "chrome" });
 const p = await b.newPage({ viewport: { width: 402, height: 874 } });
 p.setDefaultTimeout(3000);
 await p.goto("http://localhost:3188");
+await p.getByRole("button", { name: "Continue as guest" }).click();
 const d = p.locator("dialog");
 const click = (s) => p.getByText(s, { exact: true }).first().click();
 const snap = (s) => p.screenshot({ path: "test-results/" + s + ".png" });

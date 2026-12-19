@@ -8,6 +8,7 @@ const p = await b.newPage({
 p.setDefaultTimeout(4000);
 p.on("pageerror", console.error);
 await p.goto("http://localhost:3188");
+await p.getByRole("button", { name: "Continue as guest" }).click();
 const grip = p.locator(".grip");
 const map = p.locator("#map");
 const h = async () => (await map.boundingBox()).height;

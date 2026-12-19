@@ -4,6 +4,7 @@ const p = await b.newPage();
 p.setDefaultTimeout(3000);
 p.on("pageerror", console.error);
 await p.goto("http://localhost:3188");
+await p.getByRole("button", { name: "Continue as guest" }).click();
 for (const [width, height] of [
   [1350, 850],
   [820, 1024],
