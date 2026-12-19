@@ -37,7 +37,7 @@ await grip.click();
 await click("Create");
 await d.locator("[name=name]").fill("Saturday rally");
 await d.locator("[name=time]").fill("2030-01-01T16:00");
-await d.locator("form button").click();
+await d.locator("form button.cta").click();
 await snap("organizer");
 await click("Matchmaking");
 assert.ok(await d.getByText("Add match").isDisabled());

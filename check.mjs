@@ -81,7 +81,7 @@ for (const width of [320, 402]) {
     throw Error("Event field overflow");
 }
 await p.locator("[name=name]").fill("Sunday rally");
-await p.locator("form button").click();
+await p.locator("form button.cta").click();
 await p.getByText("Sunday rally").first().waitFor();
 await p.reload();
 await p.getByLabel("Search", { exact: true }).fill("San Juan");

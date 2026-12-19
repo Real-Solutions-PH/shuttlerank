@@ -1438,6 +1438,19 @@ function App() {
             onSubmit={(ev) => {
               ev.preventDefault();
               const f = new FormData(ev.currentTarget);
+              if (new Date(String(f.get("time"))).getTime() <= Date.now()) {
+                const input =
+                  ev.currentTarget.querySelector<HTMLInputElement>(
+                    ".eventTime",
+                  )!;
+                input.min = new Date(
+                  Date.now() - new Date().getTimezoneOffset() * 60000 + 60000,
+                )
+                  .toISOString()
+                  .slice(0, 16);
+                input.reportValidity();
+                return;
+              }
               A([
                 ...events,
                 {
@@ -1465,134 +1478,7 @@ function App() {
               P("Event");
             }}
           >
-            <label>
-              Event name
-              <input
-                name="name"
-                required
-                pattern=".*\S.*"
-                maxLength={45}
-                placeholder="Saturday doubles"
-              />
-            </label>
-            <label>
-              Court
-              <select value={id} onChange={(ev) => I(+ev.target.value)}>
-                {courts.map((a, i) => (
-                  <option key={i} value={i}>
-                    {a.name} · {a.area}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Invitation for
-              <select name="friend" defaultValue={friend}>
-                <option value="">Anyone</option>
-                {people.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Start time
-              <input
-                type="datetime-local"
-                className="eventTime"
-                required
-                name="time"
-                min={new Date(
-                  Date.now() - new Date().getTimezoneOffset() * 60000,
-                )
-                  .toISOString()
-                  .slice(0, 16)}
-              />
-            </label>
-            <label>
-              Level
-              <select name="level">
-                <option>All levels</option>
-                <option>Beginner</option>
-                <option>Intermediate</option>
-                <option>Advanced</option>
-              </select>
-            </label>
-            <div className="preferences">
-              <label>
-                Fee per player (₱)
-                <input
-                  name="fee"
-                  type="number"
-                  required
-                  min="0"
-                  defaultValue="0"
-                />
-              </label>
-              <label>
-                Player limit
-                <input
-                  name="capacity"
-                  type="number"
-                  required
-                  min="2"
-                  max="100"
-                  defaultValue="8"
-                />
-              </label>
-            </div>
-            <label className="solo">
-              <input name="solo" type="checkbox" defaultChecked />
-              Welcome solo players
-            </label>
-            <label className="solo">
-              <input name="ranked" type="checkbox" />
-              Rated matches
-            </label>
-            <div className="preferences">
-              <label>
-                Duration (hours)
-                <input
-                  type="number"
-                  min="1"
-                  max="12"
-                  required
-                  name="duration"
-                  defaultValue="2"
-                />
-              </label>
-              <label>
-                Courts in use
-                <input
-                  type="number"
-                  min="1"
-                  max="20"
-                  required
-                  name="courts"
-                  defaultValue="1"
-                />
-              </label>
-            </div>
-            <label>
-              Included fees and extras
-              <input
-                name="extras"
-                maxLength={160}
-                placeholder="e.g. Entrance included, ₱50 per shuttle"
-              />
-            </label>
-            <label>
-              Cancellation policy
-              <input
-                name="cancel"
-                maxLength={160}
-                placeholder="e.g. Free until 6 PM the day before"
-              />
-            </label>
-            <p>Demo only. Creating an event does not reserve a court.</p>
-            <button className="cta">
-              <Plus />
-              Create event
-            </button>
+            <QuickEvent id={id} selectCourt={I} initialPlayer={friend} />
           </form>
         )}
         {page === "Event" && (
@@ -2077,7 +1963,7 @@ function App() {
               )}
               <button
                 onClick={() => {
-                  I(index);
+                  I(index % courts.length);
                   setFriend(people[index]);
                   P("Create event");
                 }}
@@ -2277,3 +2163,215 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
+
+function QuickEvent({
+  id,
+  selectCourt,
+  initialPlayer,
+}: {
+  id: number;
+  selectCourt: (n: number) => void;
+  initialPlayer: string;
+}) {
+  const [player, setPlayer] = useState(initialPlayer);
+  const [slots] = useState(() => {
+    const day =
+      new Date(schedule(0, 18)).getTime() > Date.now() + 1800000 ? 0 : 1;
+    return [day, day + 1, day + 2].map((n) => ({
+      value: schedule(n, 18),
+      label:
+        n === 0
+          ? "Today"
+          : n === 1
+            ? "Tomorrow"
+            : new Date(schedule(n, 18)).toLocaleDateString("en", {
+                weekday: "short",
+              }),
+    }));
+  });
+  const [time, setTime] = useState(slots[0].value);
+  const [title, setTitle] = useState<string>();
+  const [summary, setSummary] = useState("Casual · Free · 8 players · 2 hr");
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(t);
+  }, []);
+  const min = new Date(now - new Date(now).getTimezoneOffset() * 60000 + 59999)
+    .toISOString()
+    .slice(0, 16);
+  return (
+    <div className="quickEvent">
+      <label className="invitePick">
+        {player ? <Avatar name={player} /> : <Users />}
+        <span>
+          Invitation for<strong>{player || "Anyone"}</strong>
+        </span>
+        <ChevronDown />
+        <select
+          aria-label="Invitation for"
+          name="friend"
+          value={player}
+          onChange={(ev) => setPlayer(ev.target.value)}
+        >
+          <option value="">Anyone</option>
+          {people.map((p) => (
+            <option key={p}>{p}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Court
+        <select value={id} onChange={(ev) => selectCourt(+ev.target.value)}>
+          {courts.map((a, i) => (
+            <option key={i} value={i}>
+              {a.name} · {a.area}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="slotList">
+        {slots.map((slot) => (
+          <button
+            key={slot.value}
+            type="button"
+            disabled={slot.value < min}
+            aria-pressed={time === slot.value}
+            onClick={() => setTime(slot.value)}
+          >
+            {slot.label}
+            <strong>6 PM</strong>
+          </button>
+        ))}
+      </div>
+      <label>
+        Start time
+        <input
+          type="datetime-local"
+          name="time"
+          className="eventTime"
+          required
+          min={min}
+          value={time}
+          onChange={(ev) => setTime(ev.target.value)}
+        />
+      </label>
+      <label>
+        Event name
+        <input
+          name="name"
+          required
+          pattern=".*\S.*"
+          maxLength={45}
+          value={title ?? courts[id].name + " doubles"}
+          onChange={(ev) => setTitle(ev.target.value)}
+          onFocus={(ev) => ev.target.select()}
+        />
+      </label>
+      <details
+        onInvalidCapture={(ev) => (ev.currentTarget.open = true)}
+        onChange={(ev) => {
+          const f = new FormData(ev.currentTarget.closest("form")!);
+          setSummary(
+            [
+              f.has("ranked") ? "Rated" : "Casual",
+              Number(f.get("fee")) ? "₱" + f.get("fee") + " each" : "Free",
+              f.get("capacity") + " players",
+              f.get("duration") + " hr",
+            ].join(" · "),
+          );
+        }}
+      >
+        <summary>
+          <span>
+            Game settings<strong>{summary}</strong>
+          </span>
+          <ChevronDown />
+        </summary>
+        <label>
+          Level
+          <select name="level">
+            <option>All levels</option>
+            <option>Beginner</option>
+            <option>Intermediate</option>
+            <option>Advanced</option>
+          </select>
+        </label>
+        <div className="preferences">
+          <label>
+            Fee per player (₱)
+            <input name="fee" type="number" required min="0" defaultValue="0" />
+          </label>
+          <label>
+            Player limit
+            <input
+              name="capacity"
+              type="number"
+              required
+              min="2"
+              max="100"
+              defaultValue="8"
+            />
+          </label>
+        </div>
+        <label className="solo">
+          <input name="solo" type="checkbox" defaultChecked />
+          Welcome solo players
+        </label>
+        <label className="solo">
+          <input name="ranked" type="checkbox" />
+          Rated matches
+        </label>
+        <div className="preferences">
+          <label>
+            Duration (hours)
+            <input
+              type="number"
+              min="1"
+              max="12"
+              required
+              name="duration"
+              defaultValue="2"
+            />
+          </label>
+          <label>
+            Courts in use
+            <input
+              type="number"
+              min="1"
+              max="20"
+              required
+              name="courts"
+              defaultValue="1"
+            />
+          </label>
+        </div>
+        <label>
+          Included fees and extras
+          <input
+            name="extras"
+            maxLength={160}
+            placeholder="e.g. Entrance included, ₱50 per shuttle"
+          />
+        </label>
+        <label>
+          Cancellation policy
+          <input
+            name="cancel"
+            maxLength={160}
+            placeholder="e.g. Free until 6 PM the day before"
+          />
+        </label>
+      </details>
+      <div className="createBar">
+        <button className="cta">
+          <Plus />
+          Create event
+        </button>
+        <p>
+          {player ? "Copy the invite after creating. " : ""}No court booking.
+        </p>
+      </div>
+    </div>
+  );
+}
