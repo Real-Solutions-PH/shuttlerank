@@ -49,6 +49,15 @@ await p.keyboard.press("Escape");
 await p.getByText("Players", { exact: true }).click();
 await p.getByText("Ana Reyes").first().click();
 await p.getByText("Connect", { exact: true }).click();
+const connected = p.getByRole("button", { name: "Connected", exact: true });
+await p.screenshot({ path: "test-results/connected.png" });
+await connected.click();
+await p.getByText("Remove connection").waitFor();
+await p.screenshot({ path: "test-results/connectionMenu.png" });
+await p.keyboard.press("Escape");
+await connected.click();
+await p.getByText("Remove connection").click();
+await p.getByText("Connect", { exact: true }).click();
 await p.getByText("Plan a game").click();
 await p.locator("[name=time]").fill("2030-01-01T16:00");
 for (const width of [320, 402]) {

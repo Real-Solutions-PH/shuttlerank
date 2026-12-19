@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Star,
   ChevronDown,
+  UserMinus,
   CalendarDays,
   Users,
   Plus,
@@ -168,6 +169,52 @@ function RoleLabel({ role }: { role: ReturnType<typeof eventRole> }) {
 function availability(game: Game, joined: boolean) {
   const left = game.capacity - game.attending - Number(joined && !game.host);
   return left <= 0 ? "Full" : left === 1 ? "1 spot left" : left + " spots left";
+}
+function Connection({ remove }: { remove: () => void }) {
+  const [open, setOpen] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(ev: PointerEvent) {
+      if (!container.current?.contains(ev.target as Node)) setOpen(false);
+    }
+    function escape(ev: KeyboardEvent) {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape, true);
+    };
+  }, [open]);
+  return (
+    <div
+      ref={container}
+      className="connection"
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
+          setOpen(false);
+      }}
+    >
+      <button ref={trigger} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Check aria-hidden />
+        Connected
+        <ChevronDown aria-hidden />
+      </button>
+      {open && (
+        <button className="disconnect" onClick={remove}>
+          <UserMinus aria-hidden />
+          Remove connection
+        </button>
+      )}
+    </div>
+  );
 }
 function App() {
   const [closed, setClosed] = useState(false);
@@ -722,7 +769,7 @@ function App() {
         {has(key) ? (
           <>
             <Check />
-            {label === "Connect" ? "Connected · Remove" : "Joined · Leave"}
+            Joined · Leave
           </>
         ) : (
           <>
@@ -2023,7 +2070,11 @@ function App() {
             />
 
             <div className="partnerActions">
-              {action(people[index], "Connect")}
+              {has(people[index]) ? (
+                <Connection key={index} remove={() => toggle(people[index])} />
+              ) : (
+                action(people[index], "Connect")
+              )}
               <button
                 onClick={() => {
                   I(index);
