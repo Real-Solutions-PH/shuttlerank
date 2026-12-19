@@ -19,7 +19,7 @@ export type Match = {
 };
 export type Plan = { admins: number[]; timed: boolean; matches: Match[] };
 export const emptyPlan: Plan = { admins: [], timed: false, matches: [] };
-const name = (id: number) => (id === -1 ? "Jamie Reyes" : records[id].name);
+
 const time = (start: string, offset: number) =>
   new Date(Date.parse(start) + offset * 60000);
 const clock = (start: string, offset: number) =>
@@ -54,6 +54,7 @@ export function rounds(list: Match[]) {
   });
 }
 export function Matchmaking({
+  playerName,
   event,
   roster,
   plan,
@@ -62,6 +63,7 @@ export function Matchmaking({
   score,
   mine,
 }: {
+  playerName: string;
   event: {
     name: string;
     host: boolean;
@@ -77,6 +79,7 @@ export function Matchmaking({
   score: (m: Match) => void;
   mine: number;
 }) {
+  const name = (id: number) => (id === -1 ? playerName : records[id].name);
   const { admins, timed, matches } = plan;
   const [actor, view] = useState(-1);
   const creator = event.host ? -1 : roster[0];

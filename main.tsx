@@ -1,3 +1,4 @@
+import { Account } from "./Account";
 import { ScoreControls, matchTime } from "./ScoreControls";
 import { Matchmaking, emptyPlan, type Plan, type Match } from "./Matchmaking";
 import { useMemo } from "react";
@@ -205,6 +206,9 @@ function App() {
       event: number;
     }[]
   >([]);
+  const [demoName, setDemoName] = useState("");
+  const playerName = demoName || "Jamie Reyes";
+  const auth = page === "Sign in" || page === "Sign up";
   function P(next: string) {
     if (!next) stack.current = [];
     else if (
@@ -794,7 +798,7 @@ function App() {
           className="avatar"
           onClick={() => P("My profile")}
         >
-          <Avatar name="Jamie Reyes" />
+          <Avatar name={playerName} />
         </button>
       </header>
       <main>
@@ -964,6 +968,13 @@ function App() {
                   ),
               )}
             <div className="hint">
+              {tab === 0 && (
+                <img
+                  className="empty finderArt"
+                  src="/illustrations/court-finder.svg"
+                  alt=""
+                />
+              )}
               <span className="empty">No matches here. </span>Move the map to
               explore another area.
               <button
@@ -1041,6 +1052,8 @@ function App() {
             ? "venue"
             : [
                   "Event",
+                  "Sign in",
+                  "Sign up",
                   "Create event",
                   "Matchmaking",
                   "Court queue",
@@ -1082,6 +1095,17 @@ function App() {
             <X />
           </button>
         </div>
+        {auth && (
+          <Account
+            key={page}
+            signup={page === "Sign up"}
+            switchMode={() => P(page === "Sign up" ? "Sign in" : "Sign up")}
+            complete={(name) => {
+              setDemoName(name);
+              back();
+            }}
+          />
+        )}
         {page === "Help" && (
           <div className="helpPage">
             <h2>Doubles ratings</h2>
@@ -1307,6 +1331,7 @@ function App() {
             {upcoming.map((i) => game(events[i], i))}
             {!upcoming.length && <p>No events scheduled yet.</p>}
             <Leaderboard
+              playerName={playerName}
               onMe={() => P("My profile")}
               rating={confirmed ? 1527 : 1512}
               court={id}
@@ -1509,10 +1534,10 @@ function App() {
               <>
                 {(e.host || joined) &&
                   item(
-                    "Jamie Reyes",
+                    playerName,
                     "You · " + eventRole(e, joined),
                     () => P("My profile"),
-                    <Avatar name="Jamie Reyes" />,
+                    <Avatar name={playerName} />,
                   )}
                 {attendees.map((n, i) =>
                   item(
@@ -1713,6 +1738,7 @@ function App() {
         )}
         {page === "Matchmaking" && (
           <Matchmaking
+            playerName={playerName}
             key={event}
             event={e}
             roster={roster}
@@ -2016,10 +2042,10 @@ function App() {
                 })}
                 {has(profile.name) &&
                   item(
-                    "Jamie Reyes",
+                    playerName,
                     "You",
                     () => P("My profile"),
-                    <Avatar name="Jamie Reyes" />,
+                    <Avatar name={playerName} />,
                   )}
               </>
             )}
@@ -2027,8 +2053,23 @@ function App() {
         )}
         {page === "My profile" && (
           <>
+            <div className="accountLinks">
+              {demoName ? (
+                <>
+                  <span>Demo session</span>
+                  <button onClick={() => setDemoName("")}>Sign out</button>
+                </>
+              ) : (
+                <>
+                  <button className="cta" onClick={() => P("Sign in")}>
+                    Sign in
+                  </button>
+                  <button onClick={() => P("Sign up")}>Sign up</button>
+                </>
+              )}
+            </div>
             <ProfileHeader
-              name="Jamie Reyes"
+              name={playerName}
               area="Makati"
               left={false}
               rating={confirmed ? 1527 : 1512}
@@ -2093,7 +2134,21 @@ function App() {
               <>
                 <h3>My friends</h3>
                 {!people.some(has) && (
-                  <p>Connect with a player to see them here.</p>
+                  <div className="friendEmpty">
+                    <img src="/illustrations/partners.svg" alt="" />
+                    <p>Connect with a player to see them here.</p>
+                    <button
+                      className="cta"
+                      onClick={() => {
+                        P("");
+                        T(2);
+                        Q("");
+                        setClosed(false);
+                      }}
+                    >
+                      Find players
+                    </button>
+                  </div>
                 )}
                 {people.map(
                   (p, i) =>
@@ -2112,7 +2167,7 @@ function App() {
             )}
           </>
         )}
-        <small>Demo · Changes stay on this device</small>
+        {!auth && <small>Demo · Changes stay on this device</small>}
       </dialog>
     </>
   );

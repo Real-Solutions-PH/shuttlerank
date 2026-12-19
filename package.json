@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "vite --port 3188",
     "build": "tsc --noEmit && vite build",
-    "test": "node check.mjs && node social.mjs && node verify-drawer.mjs && node verify-planner.mjs && node verify-roles.mjs && node verify-location.mjs",
+    "test": "node check.mjs && node social.mjs && node verify-drawer.mjs && node verify-planner.mjs && node verify-roles.mjs && node verify-location.mjs && node verify-account.mjs",
     "sync": "npm run build && cap sync",
     "ios": "npm run sync && cap run ios",
     "android": "npm run sync && cap run android"

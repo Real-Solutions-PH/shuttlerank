@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -36 665 556" role="img" aria-label="A badminton player in lime lunges for a forehand return">
+<defs>
+ <pattern id="mesh" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M8 0H0V8" fill="none" stroke="#fff" stroke-width="1.4"/></pattern>
+</defs>
+<g fill="#161c22">
+<path d="M317 130Q284 121 262 133C208 160 203 116 158 142C182 111 215 122 233 108Q273 83 317 130"/>
+<path d="M308 129Q252 126 222 154Q200 173 174 161C230 154 245 82 308 129"/>
+<path fill="#c9fa46" d="M290 113l9 5-8 16-8-3z"/>
+<path fill="#ab533c" d="M263 188L172 223 81 197l-12-13-22-5-14 8 18 3-24 3 3 6 27 6 20 1q77 50 101 46l69-19z"/>
+<path fill="#ffab73" d="M176 224l-95-27-15-12-19-5-12 6 23 5 20 12 78 33z"/>
+<path fill="#c9fa46" d="M163 219l15 3-6 30-17-5z"/>
+<path fill="#b65941" d="M209 317l46 14-60 86q-9 13-37 15l-88 22-12-25 100-39z"/>
+<path fill="#ef8659" d="M64 430l97-40 33-52 33 11-58 55-38 2z"/>
+<path fill="white" d="M94 418l15 28-43 11-17-26z"/>
+<path d="M83 422l9 20-6 2-10-20zM58 417q23 8 20 39l-20 5-8 26-17 1-5-42 10-35z"/>
+<path fill="#c9fa46" d="M42 408l-8 35 6 35 17-10-2 19-12 7-14-1-9-48 9-41zM50 430l17 8-11 8-5-1z"/>
+<path fill="#ffab73" d="M275 301l117-10q31-1 36 22l48 126-30 12-69-115-98 27z"/>
+<path fill="#c35b42" d="M298 327l93-13 72 126-20 9-70-108-92 21z"/>
+<path fill="white" d="M419 408l38-18 23 55-35 10z"/>
+<path d="M424 416l36-16 3 6-36 16zM441 449l36-16 24 15 39 9 11 16-109 4z"/>
+<path fill="#c9fa46" d="M446 469l41-4 51-4-18-9 21 3 14 12-3 12-113 3-3-12zM463 455l25-11 10 5-19 7z"/>
+<path d="M213 259q60-34 102 9l37 14-14 74-57 2-38 33-77-40z"/>
+<path fill="#374651" d="M177 345l58-58 42-7-29 39-17 51zM272 335l54-33-4 32z"/>
+<path fill="#c9fa46" d="M196 353l47-49 12-1-48 56zM321 292l8 2-10 24-8 1z"/>
+<path fill="#ffab73" d="M306 136l64-24-5 25 8 14-9 3-6 20-25-4-12 26-42-20z"/>
+<path fill="#b65941" d="M295 158l23-30 22 12-9 19 17 13-15-2-12 26-37-20z"/>
+<path d="M293 153c-17-46 37-77 71-58l22 12-20 16-25-1-4 18-11-9q-13 2-5 15l5 4-20 13z"/>
+<path fill="#374651" d="M294 132q4-39 51-36l-32 16z"/>
+<path d="M350 136l10-3-1 5-8 2z"/>
+<path fill="#c9fa46" d="M291 136l75-22-2 9-75 24zM279 161l52 19-30 47 14 44-94 10-23-2 46-47-11-2-21-40z"/>
+<path fill="#80bb42" d="M199 278l94-64-19 39 32-3 10 21-80 4zM232 230l-16-31 32 1 9 10z"/>
+<path fill="#fff" d="M230 190l49-29 39 15-49-4zM249 258l38-29-11 20z"/>
+<path d="M250 202l27-18 22 3-13 7-11-1-15 10zM243 216l25-13 18 5-9 6-11-3-14 7zM239 233l20-13 20 3-9 6-10-1-12 7z"/>
+<path fill="#ffab73" d="M315 181l91 2 80-35 8-18 16 1 8 14-8 14-17 4-74 54-113 4z"/>
+<path fill="#c35b42" d="M319 204l95-1 73-44-67 58-114 4z"/>
+<path fill="#161c22" d="M459 159l15-6 12 18-16 11z"/>
+<path fill="#fff" d="M467 156l6-2 12 17-6 4z"/>
+<path fill="#c9fa46" d="M297 178q23-12 59 2l-11 47-48-4z"/>
+<path fill="#80bb42" d="M295 207l53 8-3 12-49-5z"/>
+<g transform="translate(508 142) rotate(39)">
+<path d="M0 21V-101" stroke="white" stroke-width="5"/>
+<path d="M0 32V-21" stroke="#161c22" stroke-width="11"/>
+<ellipse cy="-130" rx="39" ry="51" fill="url(#mesh)" stroke="#c9fa46" stroke-width="7"/>
+<path d="M-37-149q-9 46 25 66" fill="none" stroke="white" stroke-width="5"/>
+</g>
+<path fill="#ffab73" d="M487 141l13-15 18 6-2 11-10 12-13-5z"/>
+<path fill="#b65941" d="M498 135l8 4-8 9 16-8-9 15-16-5z"/>
+</g></svg>

@@ -31,3 +31,9 @@ The two arena illustrations were created with Gemini via Antigravity. Vector til
 
 ## Pace sprint
 See [design guidelines](BRAND.md) and [matchmaking research](MATCHMAKING.md). Court reviews, discussions, reactions and compressed images persist locally. Only use sample content. No server, photo sharing, moderation or verified identities are implemented.
+
+### Account preview
+
+Open My profile and choose Sign in or Sign up. Enter a sample email and use the displayed demo code 246810. Sign up previews a custom display name for this session. Sign in uses the Jamie Reyes sample profile. Both flows share the prototype’s sample data. Sign out resets the display name. No account is created and no email is stored or sent.
+
+The local illustrations in public/illustrations also appear when a court search has no results and when the Friends list is empty.

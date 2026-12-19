@@ -3,6 +3,7 @@ export function Avatar({ name }: { name: string }) {
     <em className="playerAvatar" aria-hidden="true">
       {name
         .split(" ")
+        .slice(0, 2)
         .map((w) => w[0])
         .join("")}
     </em>

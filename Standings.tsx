@@ -3,11 +3,13 @@ import { ChevronRight } from "lucide-react";
 import { ladder } from "./records";
 
 export function Leaderboard({
+  playerName,
   court,
   onPlayer,
   onMe,
   rating,
 }: {
+  playerName: string;
   court: number;
   onMe: () => void;
   rating: number;
@@ -58,9 +60,9 @@ export function Leaderboard({
       <h2>Court leaderboard</h2>
       <p>Doubles rating · Played here in the last 60 days</p>
       <button className="myStanding" onClick={onMe}>
-        <Avatar name="Jamie Reyes" />
+        <Avatar name={playerName} />
         <span>
-          Jamie Reyes · You<small>Provisional · Unranked</small>
+          {playerName} · You<small>Provisional · Unranked</small>
         </span>
         <b>{rating.toLocaleString("en-US")}</b>
         <ChevronRight />

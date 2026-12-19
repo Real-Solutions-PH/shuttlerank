@@ -2737,3 +2737,153 @@ dialog.eventScreen .formatSwitch button {
     gap: 10px;
   }
 }
+.accountLinks,
+.changeAccount {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.accountLinks {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+dialog:has(.accountLinks) .accountLinks button,
+dialog.eventScreen .changeAccount button {
+  margin: 0;
+  flex: 1;
+  min-height: 44px;
+}
+dialog.eventScreen .changeAccount button {
+  width: auto;
+  flex: none;
+  color: #12634a;
+  padding: 0 6px;
+}
+.accountLinks button:not(.cta) {
+  border: 1px solid #bec8cc;
+}
+.accountFlow {
+  max-width: 460px;
+  margin: auto;
+  padding-top: 16px;
+  overflow-wrap: anywhere;
+}
+.accountArt {
+  position: relative;
+  overflow: hidden;
+  height: clamp(140px, 29dvh, 282px);
+  border-radius: 8px;
+  background: #ced8ff;
+}
+.accountArt.return .brand {
+  color: white;
+}
+.accountArt.return {
+  background:
+    linear-gradient(180deg, #161c22 10%, #161c2233 75%),
+    url("/arena.svg") center 69% / cover;
+  color: white;
+}
+.accountArt > .brand {
+  position: absolute;
+  top: 14px;
+  left: 15px;
+  font-size: 16px;
+  letter-spacing: -0.6px;
+}
+.accountArt > .brand img {
+  width: 22px;
+}
+.return .brand img {
+  filter: brightness(0) invert(1);
+}
+.accountArt > img {
+  position: absolute;
+  height: 82%;
+  width: 94%;
+  bottom: 0;
+  right: 3%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.accountArt.return > img {
+  height: 84%;
+  bottom: 3%;
+}
+.accountFlow h1 {
+  font-size: 32px;
+  font-weight: 850;
+  letter-spacing: -1.3px;
+  margin: 22px 0 6px;
+}
+.accountFlow p {
+  margin: 0 0 18px;
+  line-height: 1.4;
+}
+.accountFlow input {
+  font-size: 16px;
+  scroll-margin-bottom: 78px;
+}
+.accountFlow small {
+  margin-top: 12px;
+  line-height: 1.5;
+}
+.friendEmpty {
+  text-align: center;
+}
+.friendEmpty img,
+.hint .finderArt {
+  display: block;
+  margin: 10px auto 0;
+  height: 120px;
+  width: 100%;
+  object-fit: contain;
+  background: #ced8ff;
+  border-radius: 6px;
+}
+.hint .finderArt {
+  background: var(--lime);
+  height: 110px;
+  margin: 0 auto 12px;
+}
+@media (max-height: 680px) {
+  .accountFlow {
+    padding-top: 8px;
+  }
+  .accountArt {
+    height: 120px;
+  }
+  .accountFlow h1 {
+    margin-top: 12px;
+    font-size: 26px;
+  }
+  .accountFlow label,
+  .accountFlow p {
+    margin: 8px 0;
+  }
+  .accountArt > .brand {
+    font-size: 13px;
+    left: 8px;
+    top: 6px;
+  }
+  .accountArt > img {
+    height: 75%;
+  }
+}
+@media (max-height: 510px) {
+  .accountArt {
+    display: none;
+  }
+}
+.accountFlow.short .accountArt {
+  display: none;
+}
+.accountFlow.short h1 {
+  margin-top: 4px;
+  font-size: 24px;
+}
+.accountFlow.short label,
+.accountFlow.short p {
+  margin: 6px 0;
+}
