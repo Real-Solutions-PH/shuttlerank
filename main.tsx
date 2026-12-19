@@ -1071,7 +1071,8 @@ function App() {
         ref={dialog}
         onCancel={(ev) => {
           ev.preventDefault();
-          if (page !== "Welcome") back();
+          if (auth && stack.current[0]?.page === "Welcome") back();
+          else if (page !== "Welcome") P("");
         }}
       >
         {page === "Welcome" ? (
