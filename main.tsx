@@ -214,9 +214,8 @@ function App() {
   function P(next: string) {
     if (!next) stack.current = [];
     else if (
-      page &&
+      (page === "Welcome" && (next === "Sign in" || next === "Sign up")) ||
       [
-        "Welcome",
         "Player",
         "Court details",
         "Event",
