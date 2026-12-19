@@ -1222,20 +1222,6 @@ dialog .segments {
   font-weight: 650;
   font-size: 14px;
 }
-.scoreEntry label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  font-weight: 680;
-  font-size: 18px;
-}
-.scoreEntry input {
-  width: 96px;
-  text-align: center;
-  font-size: 28px;
-  font-weight: 700;
-}
 .error {
   color: #ac2929;
 }
@@ -2034,16 +2020,6 @@ dialog .chat .compose button {
   margin: 0;
   font-size: 18px;
 }
-.trafficHead select {
-  width: auto;
-  max-width: 55%;
-  margin: 0;
-  padding: 0 6px;
-  height: 42px;
-  min-height: 42px;
-  font-size: 14px;
-  background-color: white;
-}
 .hourReadout {
   margin: 9px 0 15px;
   font-size: 14px;
@@ -2340,7 +2316,7 @@ dialog.eventScreen[open] {
   gap: 4px;
   margin-bottom: 6px;
 }
-dialog .planner .formatSwitch button,
+dialog.eventScreen .formatSwitch button,
 dialog .planner .saveBar button,
 dialog .planner .pickTeams button {
   margin: 0;
@@ -2679,4 +2655,85 @@ article:has(.positionDot) .locateUser {
   box-shadow:
     0 1px 5px #161c2255,
     0 0 0 11px #2375ee26;
+}
+.scoreEntry {
+  margin: 16px 0 24px;
+}
+.scoreEntry > div,
+.scoreStep,
+.gameTimer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.scoreEntry > div {
+  padding: 16px 0;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.scoreStep {
+  background: #f1f3ee;
+  border-radius: 6px;
+  padding: 4px;
+  gap: 0;
+}
+dialog.eventScreen .scoreStep button,
+dialog.eventScreen .gameTimer button {
+  width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+}
+dialog.eventScreen .scoreStep select {
+  width: 58px;
+  text-align: center;
+  text-align-last: center;
+  font-size: 25px;
+  font-weight: 800;
+  padding: 0;
+  margin: 0;
+  appearance: none;
+  background: white;
+  height: 48px;
+}
+dialog.eventScreen .scoreStep button:last-child {
+  background: var(--lime);
+}
+.gameTimer {
+  padding: 12px;
+  background: var(--pine);
+  color: white;
+  border-radius: 6px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.gameTimer strong {
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(21px, 6vw, 28px);
+  margin-right: auto;
+}
+dialog.eventScreen .gameTimer button {
+  color: white;
+}
+dialog.eventScreen .gameTimer button:first-of-type {
+  width: auto;
+  padding: 0 10px;
+  background: var(--lime);
+  color: var(--pine);
+}
+.pastTime label {
+  display: block;
+  margin: 12px 0;
+}
+dialog.eventScreen .formatSwitch button {
+  flex: 1;
+}
+@media (max-width: 360px) {
+  .scoreEntry > div {
+    flex-direction: column;
+    gap: 10px;
+  }
 }

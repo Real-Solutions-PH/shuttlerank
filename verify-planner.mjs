@@ -76,9 +76,25 @@ await d
   .first()
   .click();
 await d.getByText("Court 2").waitFor();
-await d.locator(".scoreEntry input").first().fill("21");
-await d.locator(".scoreEntry input").last().fill("16");
+await d.locator(".scoreEntry select").first().selectOption("21");
+await d.locator(".scoreEntry select").last().selectOption("16");
+await click("Start");
+await p.waitForTimeout(1150);
+await click("Pause");
+assert.notEqual(await d.getByRole("timer").innerText(), "00:00:00");
+assert(await d.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+
+await snap("scoreTimer");
+await click("Past match");
+await d.getByLabel("Started").fill("2025-08-15T18:30");
+await d.getByLabel("Finished").fill("2025-08-15T18:15");
 await click("Save casual game");
+await d.getByRole("alert").waitFor();
+await d.getByLabel("Finished").fill("2025-08-15T19:05");
+await d.evaluate((el) => (el.scrollTop = 0));
+await snap("pastGame");
+await click("Save casual game");
+await d.getByText(/00:35:00/).waitFor();
 await d.getByText("21–16").waitFor();
 await p.reload();
 await p.getByLabel("My profile").click();

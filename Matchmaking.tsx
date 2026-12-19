@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 export type Match = {
   result?: string;
+  timing?: string;
   court: number;
   slot: number;
   minutes: number;
@@ -173,7 +174,7 @@ export function Matchmaking({
         draft.players.length !== matches[index].players.length,
     )
   )
-    pending[position] = { ...draft, result: undefined };
+    pending[position] = { ...draft, result: undefined, timing: undefined };
   const queue = timed
     ? pending.sort((a, b) => a.slot - b.slot || a.court - b.court)
     : rounds(pending);
@@ -510,6 +511,7 @@ export function Matchmaking({
               </div>
             ))}
           </div>
+          {m.timing && <small>{m.timing}</small>}
           <div className="matchActions">
             {m.result && <strong>{m.result}</strong>}
             {!draft && canEdit && (

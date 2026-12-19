@@ -27,12 +27,12 @@ for (const s of [
   "Record game",
 ])
   await p.getByText(s, { exact: true }).first().click();
-await p.locator("form input").first().fill("21");
-await p.locator("form input").last().fill("16");
-await p.locator("form input").last().fill("20");
+await p.locator(".scoreEntry select").first().selectOption("21");
+await p.locator(".scoreEntry select").last().selectOption("16");
+await p.locator(".scoreEntry select").last().selectOption("20");
 await p.getByText("Submit for confirmation").click();
 await p.getByRole("alert").waitFor();
-await p.locator("form input").last().fill("16");
+await p.locator(".scoreEntry select").last().selectOption("16");
 await p.getByText("Submit for confirmation").click();
 await p.getByText("Balanced", { exact: true }).click();
 await p.getByText(/Feedback saved/).waitFor();
@@ -104,8 +104,8 @@ for (const s of [
   "Record game",
 ])
   await p.getByText(s, { exact: true }).click();
-await p.locator("form input").first().fill("21");
-await p.locator("form input").last().fill("10");
+await p.locator(".scoreEntry select").first().selectOption("21");
+await p.locator(".scoreEntry select").last().selectOption("10");
 await p.getByText("Save casual game").click();
 await p.getByText(/Plan another game with/).click();
 if ((await p.locator("select[name=friend]").inputValue()) === "")

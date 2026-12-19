@@ -1,3 +1,4 @@
+import { ScoreControls, matchTime } from "./ScoreControls";
 import { Matchmaking, emptyPlan, type Plan, type Match } from "./Matchmaking";
 import { useMemo } from "react";
 import { demand, DemandPreview, DemandChart } from "./Demand";
@@ -260,14 +261,9 @@ function App() {
         }),
     ];
   });
-  const [clock, setClock] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setClock(new Date()), 60000);
-    return () => clearInterval(timer);
-  }, []);
   const traffic = useMemo(
-    () => courts.map((_, i) => demand(events, i, clock)),
-    [events, clock],
+    () => courts.map((_, i) => demand(events, i)),
+    [events],
   );
   const [saved, S] = useState<string[]>(() =>
     JSON.parse(localStorage.actions || "[]"),
@@ -1119,9 +1115,9 @@ function App() {
             </p>
             <h3>Hourly demand</h3>
             <p>
-              Nearby courts show the earliest peak hour from now through the
-              next six days. Each event counts once in every hour it overlaps. A
-              6–8 PM game counts at 6 PM and 7 PM.
+              Nearby courts show the highest hourly average across all dates
+              with events at that court. Each event counts once in every hour it
+              overlaps. A 6–8 PM game counts at 6 PM and 7 PM.
             </p>
             <p>
               Tap or slide across the chart to check an hour. Zero events means
@@ -1306,10 +1302,7 @@ function App() {
               <Plus />
               Schedule an event
             </button>
-            <DemandChart
-              key={id + "-" + clock.toDateString()}
-              data={traffic[id]}
-            />
+            <DemandChart key={id} data={traffic[id]} />
             <h2>Upcoming events</h2>
             {upcoming.map((i) => game(events[i], i))}
             {!upcoming.length && <p>No events scheduled yet.</p>}
@@ -1789,6 +1782,11 @@ function App() {
                 return setScoreError(
                   "Play to 21 and win by two. At 29–29, the next point wins.",
                 );
+              const timing = matchTime(data);
+              if (!timing)
+                return setScoreError(
+                  "Choose a finish after the start and no later than now.",
+                );
               const line =
                 (e.ranked ? "Pending" : "Casual") +
                 " · " +
@@ -1799,7 +1797,9 @@ function App() {
                 e.name +
                 (assigned
                   ? " · Court " + assigned.court + " · " + teams.join(" vs ")
-                  : "");
+                  : "") +
+                " · " +
+                timing;
               if (assigned) {
                 const score = assigned.players
                   .slice(assigned.players.length / 2)
@@ -1813,6 +1813,7 @@ function App() {
                       m === assigned
                         ? {
                             ...m,
+                            timing,
                             result:
                               score.join("–") + (e.ranked ? " · Pending" : ""),
                           }
@@ -1836,23 +1837,7 @@ function App() {
               {e.name} · {e.ranked ? "Ranked" : "Casual"}{" "}
               {assigned?.players.length === 2 ? "singles" : "doubles"}
             </p>
-            <div className="scoreEntry">
-              {teams.map((t) => (
-                <label key={t}>
-                  {t}
-                  <input
-                    name={t}
-                    type="number"
-                    inputMode="numeric"
-                    min="0"
-                    max="30"
-                    placeholder="0"
-                    required
-                    onChange={() => setScoreError("")}
-                  />
-                </label>
-              ))}
-            </div>
+            <ScoreControls teams={teams} clear={() => setScoreError("")} />
             {scoreError && (
               <p className="error" role="alert">
                 {scoreError}
@@ -1870,6 +1855,12 @@ function App() {
               <span>{e.name}</span>
               <h2>{result.split(" · ")[1]}</h2>
               <span>{teams.join(" vs ")}</span>
+              <span>
+                {result
+                  .split(" · ")
+                  .slice(assigned ? 5 : 3)
+                  .join(" · ")}
+              </span>
             </div>
             <p>
               {e.ranked

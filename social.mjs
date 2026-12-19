@@ -10,6 +10,11 @@ const snap = (name) => p.screenshot({ path: "test-results/" + name + ".png" });
 await p.locator('.pin[title="Rally Point"]').click();
 await p.waitForTimeout(500);
 await snap("court");
+await d.locator(".hourReadout").getByText("0.33 events").waitFor();
+if (await d.locator(".traffic select").count())
+  throw Error("Date picker still present");
+await d.locator(".traffic").scrollIntoViewIfNeeded();
+await snap("averageDemand");
 await d.locator(".scoreLink").click();
 await snap("reviews");
 await click("Write a review");

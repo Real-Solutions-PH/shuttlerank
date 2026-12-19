@@ -3,42 +3,31 @@ import { ChartNoAxesColumn } from "lucide-react";
 
 type EventSlot = { id: number; start: string; duration: number };
 const hourLabel = (h: number) => (h % 12 || 12) + (h < 12 ? " AM" : " PM");
-const label = (n: number) => n + " event" + (n === 1 ? "" : "s");
+const label = (n: number) =>
+  Number(n.toFixed(2)) + " event" + (n === 1 ? "" : "s");
 
-export function demand(events: EventSlot[], court: number, now: Date) {
-  const slots = events
-    .filter((e) => e.id === court)
-    .map((e) => {
-      const start = new Date(e.start).getTime();
-      return { start, end: start + (e.duration || 2) * 3600000 };
-    });
-  const days = Array.from({ length: 7 }, (_, offset) => {
-    const date = new Date(now);
-    date.setDate(date.getDate() + offset);
-    const hours = Array.from({ length: 24 }, (_, hour) => {
-      const start = date.setHours(hour, 0, 0, 0);
-      const end = start + 3600000;
-      return slots.filter((s) => s.start < end && s.end > start).length;
-    });
-    return {
-      hours,
-      name:
-        offset === 0
-          ? "Today"
-          : offset === 1
-            ? "Tomorrow"
-            : date.toLocaleDateString("en-PH", {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-              }),
-    };
-  });
-  const first = now.getHours();
-  const counts = days.flatMap((d) => d.hours).slice(first);
-  const peak = Math.max(...counts);
-  const next = first + counts.indexOf(peak);
-  return { days, day: Math.floor(next / 24), hour: next % 24, peak };
+export function demand(events: EventSlot[], court: number) {
+  const dates = new Set<string>();
+  const counts = Array<number>(24).fill(0);
+  for (const event of events) {
+    if (event.id !== court) continue;
+    const cursor = new Date(event.start);
+    const end = cursor.getTime() + (event.duration || 2) * 3600000;
+    cursor.setMinutes(0, 0, 0);
+    while (cursor.getTime() < end) {
+      dates.add(cursor.toDateString());
+      counts[cursor.getHours()]++;
+      cursor.setHours(cursor.getHours() + 1);
+    }
+  }
+  const hours = counts.map((n) => n / (dates.size || 1));
+  const peak = Math.max(...hours);
+  return {
+    hours,
+    peak,
+    hour: peak ? hours.indexOf(peak) : 6,
+    days: dates.size,
+  };
 }
 type Traffic = ReturnType<typeof demand>;
 export function DemandPreview({ data }: { data: Traffic }) {
@@ -46,25 +35,15 @@ export function DemandPreview({ data }: { data: Traffic }) {
     <small className="peak">
       <ChartNoAxesColumn aria-hidden />
       {data.peak
-        ? "Peak " +
-          label(data.peak) +
-          " · " +
-          (data.day === 0
-            ? "Today"
-            : data.day === 1
-              ? "Tmrw"
-              : data.days[data.day].name.split(",")[0]) +
-          " " +
-          hourLabel(data.hour)
-        : "No events in 7 days"}
+        ? "Peak avg " + label(data.peak) + " · " + hourLabel(data.hour)
+        : "No events recorded"}
     </small>
   );
 }
 export function DemandChart({ data }: { data: Traffic }) {
-  const [day, choose] = useState(data.day);
   const [hour, select] = useState(data.hour);
-  const { hours } = data.days[day];
-  const max = Math.max(...hours, 1);
+  const { hours } = data;
+  const max = data.peak || 1;
   const first = Math.min(
     6,
     hours.findIndex(Boolean) < 0 ? 6 : hours.findIndex(Boolean),
@@ -80,26 +59,6 @@ export function DemandChart({ data }: { data: Traffic }) {
     <div className="traffic">
       <div className="trafficHead">
         <h3>Hourly demand</h3>
-        <select
-          aria-label="Demand date"
-          value={day}
-          onChange={(ev) => {
-            const i = Number(ev.target.value);
-            choose(i);
-            const counts = data.days[i].hours;
-            select(
-              counts.some(Boolean)
-                ? counts.indexOf(Math.max(...counts))
-                : data.hour,
-            );
-          }}
-        >
-          {data.days.map((d, i) => (
-            <option value={i} key={i}>
-              {d.name}
-            </option>
-          ))}
-        </select>
       </div>
       <div className="hourReadout" aria-live="polite">
         <b>{label(hours[hour])}</b>
@@ -134,7 +93,10 @@ export function DemandChart({ data }: { data: Traffic }) {
           </span>
         ))}
       </div>
-      <p>Scheduled events per hour · No live headcount</p>
+      <p>
+        Average per hour across {data.days} event{" "}
+        {data.days === 1 ? "day" : "days"}
+      </p>
     </div>
   );
 }
