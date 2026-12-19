@@ -3108,3 +3108,19 @@ dialog.eventScreen .createBar button.cta {
     position: static;
   }
 }
+@media (max-height: 650px) {
+  .quickEvent label {
+    margin: 6px 0;
+  }
+  .quickEvent .invitePick,
+  .quickEvent summary {
+    padding-block: 6px;
+  }
+  .quickEvent input,
+  .quickEvent select {
+    margin-top: 2px;
+  }
+  .quickEvent .createBar {
+    padding-top: 6px;
+  }
+}
