@@ -8,7 +8,20 @@ const d = p.locator("dialog");
 const click = (s) => p.getByText(s, { exact: true }).first().click();
 const snap = (s) => p.screenshot({ path: "test-results/" + s + ".png" });
 const grip = p.locator(".grip");
+const pinStyle = () =>
+  p
+    .locator(".pin b:not(.full)")
+    .first()
+    .evaluate((el) => [
+      getComputedStyle(el).backgroundColor,
+      getComputedStyle(el).color,
+      getComputedStyle(el.querySelector("i")).backgroundColor,
+    ]);
+const courtStyle = await pinStyle();
 await click("Events & groups");
+await p.locator(".pin sub").first().waitFor();
+assert.deepEqual(await pinStyle(), courtStyle);
+await snap("eventPins");
 await p.waitForTimeout(400);
 const box = await grip.boundingBox();
 await p.mouse.move(190, box.y + 20);
@@ -41,24 +54,41 @@ await snap("matchEditor");
 await click("Save match");
 await click("Add match");
 await click("Singles");
-await d.getByLabel("Court").selectOption("1");
-await d.getByText("This court is already in use.").waitFor();
-await d.getByLabel("Court").selectOption("2");
+await d.getByLabel("Court", { exact: true }).selectOption("1");
+await d.locator("form").getByText("Round 2").waitFor();
+await d.getByLabel("Court", { exact: true }).selectOption("2");
 await click("Suggest teams");
 await click("Save match");
 await d.evaluate((el) => (el.scrollTop = 0));
 await snap("matchPlan");
+const grips = d.locator(".dragGrip");
+const start = await grips.first().boundingBox(),
+  end = await grips.last().boundingBox();
+await p.mouse.move(start.x + 18, start.y + 18);
+await p.mouse.down();
+await p.mouse.move(end.x + 18, end.y + 20, { steps: 10 });
+await p.mouse.up();
+await d.locator(".fixture").first().getByText("Court 2 · Singles").waitFor();
+
 await d.getByLabel("Preview as").selectOption("-1");
-await click("Record game");
-await d.getByText("Court 1").waitFor();
+await d
+  .getByRole("button", { name: "Record game", exact: true })
+  .first()
+  .click();
+await d.getByText("Court 2").waitFor();
+await d.locator(".scoreEntry input").first().fill("21");
+await d.locator(".scoreEntry input").last().fill("16");
+await click("Save casual game");
+await d.getByText("21–16").waitFor();
 await p.reload();
 await p.getByLabel("My profile").click();
 await click("Saturday rally");
 await click("Matchmaking");
 assert.equal(await d.locator(".fixture").count(), 2);
+await d.locator(".fixture").first().getByText("21–16").waitFor();
 p.on("dialog", (dialog) => dialog.accept());
-await click("Remove");
-await click("Remove");
+await d.getByRole("button", { name: "Remove", exact: true }).first().click();
+await d.getByRole("button", { name: "Remove", exact: true }).first().click();
 await d.getByLabel("Schedule").selectOption("1");
 await click("Add match");
 await click("Singles");
@@ -70,13 +100,16 @@ assert.ok(
   await d.locator('[aria-label="Player 1"] option[value="-1"]').isDisabled(),
 );
 await click("Cancel");
-await click("Edit");
-await d.getByLabel("Court").selectOption("2");
+await d.getByRole("button", { name: "Edit", exact: true }).first().click();
+await d.getByLabel("Court", { exact: true }).selectOption("2");
 await d.getByLabel("Minutes").fill("30");
 await click("Save match");
 await d.locator(".fixture").getByText("Court 2 · Singles").waitFor();
 await d.evaluate((el) => (el.scrollTop = 0));
 await snap("timed");
-await click("Record game");
+await d
+  .getByRole("button", { name: "Record game", exact: true })
+  .first()
+  .click();
 await d.getByText(/Casual singles/).waitFor();
 await b.close();

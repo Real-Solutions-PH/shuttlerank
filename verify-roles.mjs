@@ -20,11 +20,16 @@ await p.evaluate(() => {
     start: events[0].start.replace("18:00", "17:00"),
   });
   localStorage.events = JSON.stringify(events);
-  localStorage.actions = JSON.stringify(["joined:2"]);
+  localStorage.actions = JSON.stringify(["joined:2", "Weekend Smashers"]);
 });
 await p.reload();
 await click("Events & groups");
 await click("After-work doubles");
+assert.equal(await d.getByText("Join event", { exact: true }).count(), 0);
+await d.getByText("Rally Point, Makati").waitFor();
+await snap("groupGate");
+await click("Join group");
+assert.equal(await d.locator('[data-role="Joined"]').count(), 0);
 await click("Join event");
 await d.locator('[data-role="Joined"]').waitFor();
 await d.getByLabel("Close").click();

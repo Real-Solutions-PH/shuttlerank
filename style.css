@@ -948,15 +948,12 @@ main > section {
 .findAction:hover {
   color: #161c22;
 }
-.pin .sessionPin {
-  background: #ced8ff;
-  color: #161c22;
-  gap: 2px;
+.pin .full:after {
+  border-top-color: #566365;
 }
-.pin .sessionPin:after {
-  border-top-color: #ced8ff;
-}
-.sessionPin sub {
+.pin sub {
+  vertical-align: baseline;
+  margin-left: 2px;
   font-size: 11px;
 }
 .row strong {
@@ -2315,14 +2312,7 @@ dialog.eventScreen[open] {
   font-size: 14px;
   gap: 7px;
 }
-.eventScreen:has(.planner form) > small {
-  display: none;
-}
-.planner .pair:has(.roundField) {
-  align-items: center;
-}
-.planner label,
-.planner .roundField {
+.planner label {
   font-weight: 600;
   margin: 10px 0;
   font-size: 14px;
@@ -2338,7 +2328,6 @@ dialog.eventScreen[open] {
   grid-template-columns: 1fr 1.15fr 0.8fr;
 }
 .formatSwitch,
-.roundField > div,
 .pickTeams,
 .saveBar {
   display: flex;
@@ -2352,7 +2341,6 @@ dialog.eventScreen[open] {
   margin-bottom: 6px;
 }
 dialog .planner .formatSwitch button,
-dialog .planner .roundField button,
 dialog .planner .saveBar button,
 dialog .planner .pickTeams button {
   margin: 0;
@@ -2363,26 +2351,6 @@ dialog .planner .pickTeams button {
 .formatSwitch button[aria-pressed="true"] {
   background: #161c22;
   color: var(--lime);
-}
-.roundField > div {
-  margin-top: 6px;
-  border: 1px solid #c6d0d1;
-  border-radius: 5px;
-}
-dialog .planner .roundField button {
-  width: 44px;
-  flex: none;
-}
-.roundField input {
-  border: 0;
-  margin: 0;
-  text-align: center;
-  height: 44px;
-  padding: 0;
-  appearance: textfield;
-}
-.roundField input::-webkit-inner-spin-button {
-  appearance: none;
 }
 .pickTeams {
   justify-content: space-between;
@@ -2479,19 +2447,6 @@ dialog .planner .pickTeams button {
 .planner .selectionNote {
   text-align: center;
   margin: 12px 0;
-}
-.eventScreen:has(.planner form) {
-  padding-bottom: 0;
-}
-.planner:has(form) {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100dvh - 63px - var(--top));
-}
-.planner form {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
 }
 .saveBar {
   margin-top: auto;
@@ -2599,4 +2554,81 @@ dialog .chat .reactions button {
 }
 dialog .chat .reactions button:is(:hover, [aria-pressed="true"]) {
   background: var(--lime, #c9fa46);
+}
+.planner .inlineMatch {
+  border-top: 1px solid var(--line);
+  scroll-margin-top: calc(70px + var(--top));
+  padding-top: 10px;
+}
+.inlineMatch h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.inlineMatch h3 small {
+  color: #12634a;
+}
+.inlineMatch .pair:has(> label:only-child) {
+  grid-template-columns: 1fr;
+}
+.planner .saveBar {
+  position: static;
+  padding: 10px 0;
+}
+.fixture .fixtureHead {
+  padding: 0 10px;
+  min-height: 44px;
+}
+.fixtureHead strong {
+  margin-right: auto;
+}
+.matchActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.matchActions strong {
+  margin-right: auto;
+}
+dialog .planner .fixture button {
+  width: 44px;
+  min-height: 44px;
+  flex: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+dialog .planner .fixture .dragGrip {
+  touch-action: none;
+  cursor: grab;
+  color: white;
+  margin-left: -10px;
+  user-select: none;
+}
+dialog .planner .fixture .matchActions button[aria-label="Record game"] {
+  background: var(--lime);
+}
+.fixture[data-drop="before"] {
+  box-shadow: inset 0 4px var(--lime);
+}
+.fixture[data-drop="after"] {
+  box-shadow: inset 0 -4px var(--lime);
+}
+.groupRequirement {
+  padding: 12px 0;
+}
+.groupRequirement p {
+  margin: 0 0 8px;
+}
+.membersOnly {
+  font-size: 12px;
+  color: var(--pine);
+  background: #f1f3ee;
+  padding: 4px 6px;
+  border-radius: 5px;
+}
+.availabilityText:has(.membersOnly) {
+  flex-wrap: wrap;
 }

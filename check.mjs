@@ -21,6 +21,7 @@ for (const [width, height] of [
 for (const s of [
   "Events & groups",
   "After-work doubles",
+  "Join group",
   "Join event",
   "Check in & view queue",
   "Record game",
@@ -96,7 +97,12 @@ if (
 await p.screenshot({ path: "test-results/finder.png" });
 await p.getByText("Beginner social", { exact: true }).click();
 await p.screenshot({ path: "test-results/solo.png" });
-for (const s of ["Join event", "Check in & view queue", "Record game"])
+for (const s of [
+  "Join group",
+  "Join event",
+  "Check in & view queue",
+  "Record game",
+])
   await p.getByText(s, { exact: true }).click();
 await p.locator("form input").first().fill("21");
 await p.locator("form input").last().fill("10");

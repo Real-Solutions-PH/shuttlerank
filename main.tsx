@@ -215,6 +215,7 @@ function App() {
         "Group",
         "My profile",
         "Game finder",
+        "Matchmaking",
       ].includes(page)
     )
       stack.current.push({
@@ -236,7 +237,9 @@ function App() {
     N(prev.index);
     E(prev.event);
     switchPanel(prev.panel);
-    restore.current = prev.page === "Court details" ? prev.scroll : 0;
+    restore.current = ["Court details", "Matchmaking"].includes(prev.page)
+      ? prev.scroll
+      : 0;
     setPage(prev.page);
     dialog.current?.scrollTo(0, 0);
   }
@@ -270,7 +273,12 @@ function App() {
     JSON.parse(localStorage.actions || "[]"),
   );
   const has = (s: string) => saved.includes(s);
+  // Each demo group owns its corresponding next session, regardless of entry point.
+  const needsGroup = (i: number) => Boolean(groups[i]) && !has(groups[i]);
+  const attendingEvent = (i: number) => !needsGroup(i) && has("joined:" + i);
   function toggle(s: string) {
+    if (s.startsWith("joined:") && needsGroup(Number(s.slice(7)))) return;
+
     S(has(s) ? saved.filter((t) => t !== s) : [...saved, s]);
   }
   useEffect(() => {
@@ -390,6 +398,17 @@ function App() {
         (directory ? !groups[i] || !match(groups[i] + " " + c.area) : !session)
       )
         return null;
+      const group = tab === 1 && directory;
+      const full = session
+        ? availability(session.g, attendingEvent(session.n)) === "Full"
+        : !c.free;
+      const label = group
+        ? "Group"
+        : session
+          ? (session.g.fee ? "₱" + Number(session.g.fee) : "Free") +
+            "<sub>/pp</sub>"
+          : "₱" + c.price;
+      const width = session ? 92 : 76;
       return L.marker(c.pos, {
         title:
           tab === 1 && directory
@@ -399,20 +418,16 @@ function App() {
               : c.name,
         icon: L.divIcon({
           className: "pin",
-          iconSize: [76, 36],
-          iconAnchor: [38, 42],
+          iconSize: [width, 36],
+          iconAnchor: [width / 2, 42],
           html:
-            tab === 1 && directory
-              ? "<b>Group</b>"
-              : session
-                ? '<b class="sessionPin">' +
-                  (session.g.fee ? "₱" + Number(session.g.fee) : "Free") +
-                  "<sub>/pp</sub></b>"
-                : '<b class="' +
-                  (!c.free ? "full" : "") +
-                  '"><i></i>₱' +
-                  c.price +
-                  "</b>",
+            '<b class="' +
+            (!group && full ? "full" : "") +
+            '">' +
+            (group ? "" : "<i></i>") +
+            "<span>" +
+            label +
+            "</span></b>",
         }),
       })
         .addTo(m)
@@ -430,7 +445,7 @@ function App() {
     return () => {
       pins.forEach((p) => p?.remove());
     };
-  }, [visible.join(","), events, tab, q, directory]);
+  }, [visible.join(","), events, saved, tab, q, directory]);
   useEffect(() => {
     if (page) {
       dialog.current?.showModal();
@@ -491,7 +506,8 @@ function App() {
       : [],
   );
   matches.sort((a, b) => events[a].start.localeCompare(events[b].start));
-  const joined = has("joined:" + event);
+  const joined = attendingEvent(event);
+  const restricted = !e.host && needsGroup(event);
   const profile = records[index],
     review = ratings(id);
   const openPlayer = (i: number) => {
@@ -570,7 +586,7 @@ function App() {
   }
   function game(g: typeof e, i: number) {
     const start = new Date(g.start);
-    const going = has("joined:" + i);
+    const going = attendingEvent(i);
     return (
       <button
         type="button"
@@ -605,6 +621,9 @@ function App() {
           </span>
           <span className="availabilityText">
             <RoleLabel role={eventRole(g, going)} />
+            {groups[i] && !going && (
+              <span className="membersOnly">Group members only</span>
+            )}
             {availability(g, going)}
           </span>
         </span>
@@ -1477,9 +1496,13 @@ function App() {
                     <p>{e.cancel || "Ask the host before joining."}</p>
                   </details>
                 </div>
-                {joined && !plan.admins.includes(-1) && (
+                {(e.host || joined) && (
                   <button
-                    className="scheduleLink"
+                    className={
+                      e.host || plan.admins.includes(-1)
+                        ? "cta"
+                        : "scheduleLink"
+                    }
                     onClick={() => {
                       setAssigned(null);
                       P("Matchmaking");
@@ -1488,7 +1511,22 @@ function App() {
                     <Shuffle aria-hidden /> Matchmaking
                   </button>
                 )}
-                {!e.host && !joined && action("joined:" + event, "Join event")}
+                {restricted ? (
+                  <div className="groupRequirement">
+                    <p>
+                      {has("joined:" + event)
+                        ? "Join " +
+                          groups[event] +
+                          " to restore your previous RSVP."
+                        : "Join " +
+                          groups[event] +
+                          " before signing up for this event."}
+                    </p>
+                    {action(groups[event], "Join group")}
+                  </div>
+                ) : (
+                  !e.host && !joined && action("joined:" + event, "Join event")
+                )}
                 {joined && (
                   <>
                     <button
@@ -1556,6 +1594,9 @@ function App() {
                       e.ranked ? "Ranked" : "Casual",
                       e.solo ? "Solo welcome" : "Bring a partner",
                       e.fee ? "₱" + e.fee + " per player" : "Free",
+                      ...(groups[event]
+                        ? ["Members of " + groups[event] + " only"]
+                        : []),
                       "ShuttleRank demo",
                     ].join(" • ");
                     const message =
@@ -1657,6 +1698,31 @@ function App() {
                 (assigned
                   ? " · Court " + assigned.court + " · " + teams.join(" vs ")
                   : "");
+              if (assigned) {
+                const score = assigned.players
+                  .slice(assigned.players.length / 2)
+                  .includes(-1)
+                  ? [b, a]
+                  : [a, b];
+                updateEvent({
+                  plan: {
+                    ...plan,
+                    matches: plan.matches.map((m) =>
+                      m === assigned
+                        ? {
+                            ...m,
+                            result:
+                              score.join("–") + (e.ranked ? " · Pending" : ""),
+                          }
+                        : m,
+                    ),
+                  },
+                });
+                if (!assigned.players.includes(-1)) {
+                  back();
+                  return;
+                }
+              }
               S([...saved, line]);
               record(line);
               rateBalance(-1);
@@ -1769,7 +1835,13 @@ function App() {
               {events[index].level} ·{" "}
               {events[index].solo ? "Solo players welcome" : "Bring a partner"}
             </p>
-            {action(groups[index], "Join group")}
+            {attendingEvent(index) ? (
+              <p>
+                Member · Leave {events[index].name} before leaving this group.
+              </p>
+            ) : (
+              action(groups[index], "Join group")
+            )}
             <h3>Next session</h3>
             {game(events[index], index)}
           </>
@@ -1913,9 +1985,9 @@ function App() {
                   ))}
                 <h3>My events</h3>
                 {events.map(
-                  (g, i) => (g.host || has("joined:" + i)) && game(g, i),
+                  (g, i) => (g.host || attendingEvent(i)) && game(g, i),
                 )}
-                {!events.some((g, i) => g.host || has("joined:" + i)) && (
+                {!events.some((g, i) => g.host || attendingEvent(i)) && (
                   <button onClick={() => P("Game finder")}>
                     <Search />
                     Browse games

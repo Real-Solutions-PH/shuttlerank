@@ -1,8 +1,16 @@
 import { Avatar } from "./Profile";
 import { useState, useRef, useLayoutEffect } from "react";
 import { records } from "./records";
-import { Plus, Pencil, Trash2, Shuffle, Minus } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Shuffle,
+  GripVertical,
+  ClipboardPenLine,
+} from "lucide-react";
 export type Match = {
+  result?: string;
   court: number;
   slot: number;
   minutes: number;
@@ -27,6 +35,22 @@ function overlaps(a: Match, b: Match, timed: boolean) {
   return timed
     ? a.slot < b.slot + b.minutes && b.slot < a.slot + a.minutes
     : a.slot === b.slot;
+}
+// Preserve queue priority and start a new round on a court or player conflict.
+export function rounds(list: Match[]) {
+  let slot = 1;
+  const courts = new Set<number>(),
+    players = new Set<number>();
+  return list.map((m) => {
+    if (courts.has(m.court) || m.players.some((id) => players.has(id))) {
+      slot++;
+      courts.clear();
+      players.clear();
+    }
+    courts.add(m.court);
+    m.players.forEach((id) => players.add(id));
+    return { ...m, slot };
+  });
 }
 export function Matchmaking({
   event,
@@ -62,7 +86,8 @@ export function Matchmaking({
   const [draft, edit] = useState<Match | null>(null);
   const [index, setIndex] = useState(-1);
   const rest = matches.filter((_, i) => i !== index);
-  const busy = draft ? rest.filter((m) => overlaps(m, draft, timed)) : [];
+  const busy =
+    draft && timed ? rest.filter((m) => overlaps(m, draft, timed)) : [];
   const available = roster.filter(
     (id) => !busy.some((m) => m.players.includes(id)),
   );
@@ -88,9 +113,19 @@ export function Matchmaking({
     if (!draft) return;
     const played = (id: number) =>
       rest.filter((m) => m.players.includes(id)).length;
-    const pool = [...available].sort(
-      (a, b) => played(a) - played(b) || rating(b) - rating(a),
+    const concurrent = timed
+      ? []
+      : rounds([...matches.slice(0, position), { ...draft, players: [] }]);
+    const next = concurrent.pop();
+    const free = available.filter(
+      (id) =>
+        !concurrent.some(
+          (m) => m.slot === next?.slot && m.players.includes(id),
+        ),
     );
+    const pool = [
+      ...(free.length >= draft.players.length ? free : available),
+    ].sort((a, b) => played(a) - played(b) || rating(b) - rating(a));
     const picks = pool
       .slice(0, draft.players.length)
       .sort((a, b) => rating(b) - rating(a));
@@ -101,7 +136,7 @@ export function Matchmaking({
   function add() {
     let size = 2;
     const minutes = 20;
-    let slot = timed ? 0 : 1;
+    let slot = timed ? 0 : (matches.at(-1)?.slot ?? 1);
     let court = 1;
     while (true) {
       const taken = matches.filter((m) =>
@@ -126,35 +161,105 @@ export function Matchmaking({
   const update = (changes: Partial<Plan>) =>
     save({ ...plan, ...changes }, count);
   const root = useRef<HTMLDivElement>(null);
-  const editing = !!draft;
+  const position = index < 0 ? matches.length : index;
+  const pending = [...rest];
+  if (draft) pending.splice(position, 0, draft);
+  if (
+    draft &&
+    index >= 0 &&
+    draft.players.some(
+      (n, j) =>
+        n !== matches[index].players[j] ||
+        draft.players.length !== matches[index].players.length,
+    )
+  )
+    pending[position] = { ...draft, result: undefined };
+  const queue = timed
+    ? pending.sort((a, b) => a.slot - b.slot || a.court - b.court)
+    : rounds(pending);
   useLayoutEffect(() => {
-    root.current?.closest("dialog")?.scrollTo(0, 0);
-  }, [editing]);
+    if (draft)
+      root.current?.querySelector("form")?.scrollIntoView({ block: "nearest" });
+  }, [!!draft, index]);
+  const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
+  function move(from: number, to: number) {
+    if (
+      from === to ||
+      to < 0 ||
+      to >= matches.length ||
+      !canEdit ||
+      timed ||
+      draft
+    )
+      return;
+    const next = [...matches];
+    next.splice(to, 0, ...next.splice(from, 1));
+    update({ matches: rounds(next) });
+  }
   const picked = draft?.players.filter((n) => n !== -2).length ?? 0;
   const complete = draft && picked === draft.players.length;
   const average = (ids: number[]) =>
     ids.reduce((sum, n) => sum + rating(n), 0) / ids.length;
   return (
     <div className="planner" ref={root}>
-      <h2>{draft ? (index < 0 ? "New match" : "Edit match") : event.name}</h2>
+      <h2>{event.name}</h2>
       <p>
-        {draft ? event.name + " · " : ""}
-        {clock(event.start, 0)} – {clock(event.start, duration)}
-        {!draft && " · " + roster.length + " joined · " + role(actor)}
+        {clock(event.start, 0)} – {clock(event.start, duration)} ·{" "}
+        {roster.length} joined · {role(actor)}
+      </p>{" "}
+      {canEdit && (
+        <div className="pair">
+          <label>
+            Courts in use
+            <select
+              disabled={!!draft}
+              value={count}
+              onChange={(e) => save(plan, +e.target.value)}
+            >
+              {Array.from({ length: 20 }, (_, i) => (
+                <option key={i} disabled={matches.some((m) => m.court > i + 1)}>
+                  {i + 1}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Schedule
+            <select
+              disabled={!!draft || !!matches.length}
+              value={Number(timed)}
+              onChange={(e) => update({ timed: e.target.value === "1" })}
+            >
+              <option value="0">Queue</option>
+              <option value="1">By time</option>
+            </select>
+          </label>
+        </div>
+      )}
+      <p>
+        {timed
+          ? "Matches use the event’s local time."
+          : "Rounds are automatic. Matches in the same round run together."}{" "}
+        {canEdit && matches.length > 0
+          ? "Remove all matches to change schedule type."
+          : ""}
       </p>
-      {draft && canEdit ? (
+      {draft && canEdit && (
         <form
+          className="inlineMatch"
           onSubmit={(ev) => {
             ev.preventDefault();
             if (error) return;
             update({
-              matches: [...rest, draft].sort(
-                (a, b) => a.slot - b.slot || a.court - b.court,
-              ),
+              matches: queue,
             });
             edit(null);
           }}
         >
+          <h3>
+            {index < 0 ? "New match" : "Edit match"}
+            {!timed && <small>Round {queue[position].slot}</small>}
+          </h3>
           <div className="formatSwitch" role="group" aria-label="Format">
             {[2, 4].map((size) => (
               <button
@@ -179,6 +284,7 @@ export function Matchmaking({
             <label>
               Court
               <select
+                aria-label="Court"
                 value={draft.court}
                 onChange={(e) => edit({ ...draft, court: +e.target.value })}
               >
@@ -189,36 +295,6 @@ export function Matchmaking({
                 ))}
               </select>
             </label>
-            {!timed && (
-              <div className="roundField">
-                Queue round
-                <div>
-                  <button
-                    type="button"
-                    disabled={draft.slot <= 1}
-                    aria-label="Previous round"
-                    onClick={() => edit({ ...draft, slot: draft.slot - 1 })}
-                  >
-                    <Minus />
-                  </button>
-                  <input
-                    aria-label="Queue round"
-                    type="number"
-                    min="1"
-                    required
-                    value={draft.slot || ""}
-                    onChange={(e) => edit({ ...draft, slot: +e.target.value })}
-                  />
-                  <button
-                    type="button"
-                    aria-label="Next round"
-                    onClick={() => edit({ ...draft, slot: draft.slot + 1 })}
-                  >
-                    <Plus />
-                  </button>
-                </div>
-              </div>
-            )}
             {timed && (
               <>
                 <label>
@@ -347,166 +423,185 @@ export function Matchmaking({
             </button>
           </div>
         </form>
-      ) : (
-        <>
-          {canEdit && (
-            <div className="pair">
-              <label>
-                Courts in use
-                <select
-                  value={count}
-                  onChange={(e) => save(plan, +e.target.value)}
-                >
-                  {Array.from({ length: 20 }, (_, i) => (
-                    <option
-                      key={i}
-                      disabled={matches.some((m) => m.court > i + 1)}
-                    >
-                      {i + 1}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Schedule
-                <select
-                  disabled={!!matches.length}
-                  value={Number(timed)}
-                  onChange={(e) => update({ timed: e.target.value === "1" })}
-                >
-                  <option value="0">Queue</option>
-                  <option value="1">By time</option>
-                </select>
-              </label>
-            </div>
-          )}
-          <p>
-            {timed
-              ? "Matches use the event’s local time."
-              : "Games in the same round run together."}{" "}
-            {canEdit && matches.length > 0
-              ? "Remove all matches to change schedule type."
-              : ""}
-          </p>
-          {canEdit && (
-            <button className="cta" disabled={roster.length < 2} onClick={add}>
-              <Plus />
-              Add match
-            </button>
-          )}
-          {!matches.length && (
-            <p>
-              {roster.length < 2
-                ? "One more player must join for singles."
-                : "No matches scheduled yet."}
-            </p>
-          )}
-          {matches.map((m, i) => (
-            <div className="fixture" key={i}>
-              <div className="fixtureHead">
-                <strong>{when(m, timed, event.start)}</strong>
-                <span>
-                  Court {m.court} ·{" "}
-                  {m.players.length === 2 ? "Singles" : "Doubles"}
-                </span>
-              </div>
-              <div className="fixtureTeams">
-                {[0, 1].map((side) => (
-                  <div key={side}>
-                    {m.players
-                      .slice(
-                        (side * m.players.length) / 2,
-                        ((side + 1) * m.players.length) / 2,
-                      )
-                      .map((id) => (
-                        <div key={id}>
-                          <Avatar name={name(id)} />
-                          {name(id)}
-                        </div>
-                      ))}
-                  </div>
-                ))}
-              </div>
-              {canEdit && (
-                <div className="pair">
-                  <button
-                    onClick={() => {
-                      setIndex(i);
-                      edit(m);
-                    }}
-                  >
-                    <Pencil />
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (confirm("Remove this match?"))
-                        update({ matches: matches.filter((_, j) => j !== i) });
-                    }}
-                  >
-                    <Trash2 />
-                    Remove
-                  </button>
-                </div>
-              )}
-              {actor === -1 && m.players.includes(-1) && (
-                <button className="cta" onClick={() => score(m)}>
-                  Record game
-                </button>
-              )}
-            </div>
-          ))}
-          <h3>Event roles</h3>
-          {roster.map((id) => (
-            <div className="roleLine" key={id}>
-              <Avatar name={name(id)} />
-              <b>{name(id)}</b>
-              {owner && id !== creator ? (
-                <select
-                  aria-label={"Role for " + name(id)}
-                  value={role(id)}
-                  onChange={(e) =>
-                    update({
-                      admins:
-                        e.target.value === "Admin"
-                          ? [...admins, id]
-                          : admins.filter((n) => n !== id),
-                    })
+      )}
+      {!draft && canEdit && (
+        <button className="cta" disabled={roster.length < 2} onClick={add}>
+          <Plus />
+          Add match
+        </button>
+      )}
+      {!draft && !matches.length && (
+        <p>
+          {roster.length < 2
+            ? "One more player must join for singles."
+            : "No matches scheduled yet."}
+        </p>
+      )}
+      {matches.map((m, i) => (
+        <div
+          className="fixture"
+          data-drop={
+            drag?.to === i ? (drag.from > i ? "before" : "after") : undefined
+          }
+          key={i}
+        >
+          <div className="fixtureHead">
+            {canEdit && !timed && !draft && matches.length > 1 && (
+              <button
+                className="dragGrip"
+                aria-label={"Reorder match " + (i + 1)}
+                title="Drag or use arrow keys to reorder"
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                    e.preventDefault();
+                    move(i, i + (e.key === "ArrowUp" ? -1 : 1));
                   }
+                }}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  setDrag({ from: i, to: i });
+                }}
+                onPointerMove={(e) => {
+                  if (!drag || drag.from !== i) return;
+                  const y = e.clientY;
+                  const dialog = root.current?.closest("dialog");
+                  if (dialog)
+                    dialog.scrollTop +=
+                      y < 110 ? -14 : y > innerHeight - 80 ? 14 : 0;
+                  const rows = Array.from(
+                    root.current!.querySelectorAll(".fixture"),
+                  );
+                  const target = rows.findIndex(
+                    (row) => row.getBoundingClientRect().bottom > y,
+                  );
+                  setDrag({
+                    from: i,
+                    to: target < 0 ? rows.length - 1 : target,
+                  });
+                }}
+                onPointerUp={() => {
+                  if (drag) move(i, drag.to);
+                  setDrag(null);
+                }}
+                onLostPointerCapture={() => setDrag(null)}
+              >
+                <GripVertical />
+              </button>
+            )}
+            <strong>{when(m, timed, event.start)}</strong>
+            <span>
+              Court {m.court} · {m.players.length === 2 ? "Singles" : "Doubles"}
+            </span>
+          </div>
+          <div className="fixtureTeams">
+            {[0, 1].map((side) => (
+              <div key={side}>
+                {m.players
+                  .slice(
+                    (side * m.players.length) / 2,
+                    ((side + 1) * m.players.length) / 2,
+                  )
+                  .map((id) => (
+                    <div key={id}>
+                      <Avatar name={name(id)} />
+                      {name(id)}
+                    </div>
+                  ))}
+              </div>
+            ))}
+          </div>
+          <div className="matchActions">
+            {m.result && <strong>{m.result}</strong>}
+            {!draft && canEdit && (
+              <>
+                <button
+                  aria-label="Edit"
+                  title="Edit"
+                  onClick={() => {
+                    setIndex(i);
+                    edit(m);
+                  }}
                 >
-                  <option>Player</option>
-                  <option>Admin</option>
-                </select>
-              ) : (
-                role(id)
-              )}
-            </div>
-          ))}
-          {event.host && (
-            <div className="simulate">
-              <b>Prototype controls</b>
-              {owner &&
-                roster.length <
-                  Math.min(event.capacity, records.length + 1) && (
-                  <button className="suggest" onClick={simulate}>
-                    Simulate player joins
-                  </button>
-                )}
-              {roster.length > 1 && (
-                <label>
-                  Preview as
-                  <select value={actor} onChange={(e) => view(+e.target.value)}>
-                    {roster.map((n) => (
-                      <option key={n} value={n}>
-                        {name(n)} · {role(n)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </div>
+                  <Pencil />
+                </button>
+                <button
+                  aria-label="Remove"
+                  title="Remove"
+                  onClick={() => {
+                    if (confirm("Remove this match?")) {
+                      const next = matches.filter((_, j) => i !== j);
+                      update({ matches: timed ? next : rounds(next) });
+                    }
+                  }}
+                >
+                  <Trash2 />
+                </button>
+              </>
+            )}
+            {!draft && (canEdit || m.players.includes(actor)) && (
+              <button
+                aria-label="Record game"
+                title="Record game"
+                onClick={() => score(m)}
+              >
+                <ClipboardPenLine />
+              </button>
+            )}
+          </div>
+        </div>
+      ))}
+      <h3>Event roles</h3>
+      {roster.map((id) => (
+        <div className="roleLine" key={id}>
+          <Avatar name={name(id)} />
+          <b>{name(id)}</b>
+          {owner && id !== creator ? (
+            <select
+              aria-label={"Role for " + name(id)}
+              value={role(id)}
+              onChange={(e) =>
+                update({
+                  admins:
+                    e.target.value === "Admin"
+                      ? [...admins, id]
+                      : admins.filter((n) => n !== id),
+                })
+              }
+            >
+              <option>Player</option>
+              <option>Admin</option>
+            </select>
+          ) : (
+            role(id)
           )}
-        </>
+        </div>
+      ))}
+      {event.host && (
+        <div className="simulate">
+          <b>Prototype controls</b>
+          {owner &&
+            roster.length < Math.min(event.capacity, records.length + 1) && (
+              <button className="suggest" onClick={simulate}>
+                Simulate player joins
+              </button>
+            )}
+          {roster.length > 1 && (
+            <label>
+              Preview as
+              <select
+                disabled={!!draft}
+                value={actor}
+                onChange={(e) => view(+e.target.value)}
+              >
+                {roster.map((n) => (
+                  <option key={n} value={n}>
+                    {name(n)} · {role(n)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
       )}
     </div>
   );
