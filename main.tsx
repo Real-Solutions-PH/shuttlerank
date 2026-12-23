@@ -1451,7 +1451,9 @@ function App() {
                 date ||
                 budget ||
                 solo) && (
-                <button onClick={clearFinderFilters}>Reset filters</button>
+                <button type="button" onClick={clearFinderFilters}>
+                  Reset filters
+                </button>
               )}
             </div>
             {matches.map((i) => game(events[i], i))}
