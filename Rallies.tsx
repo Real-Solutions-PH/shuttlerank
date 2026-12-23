@@ -1,5 +1,21 @@
 import { useState } from "react";
-import { ChevronDown, Plus, X, Undo2 } from "lucide-react";
+import {
+  ChevronDown,
+  Plus,
+  X,
+  Undo2,
+  Pencil,
+  Trophy,
+  Minus,
+  ChartNoAxesColumn,
+  ListOrdered,
+} from "lucide-react";
+export function validScore(a: number, b: number) {
+  return (
+    a !== b && Math.max(a, b) === Math.min(30, Math.max(21, Math.min(a, b) + 2))
+  );
+}
+
 type Service = { server: string; receiver: string };
 
 function nextService(
@@ -48,7 +64,10 @@ export type Report = { players: string[][]; log: Rally[] };
 export function Stats({ report: { players, log } }: { report: Report }) {
   return (
     <div className="rallyStats">
-      <h3>Player stats</h3>
+      <h3>
+        <ChartNoAxesColumn aria-hidden />
+        Player stats
+      </h3>
       <table>
         <thead>
           <tr>
@@ -58,8 +77,11 @@ export function Stats({ report: { players, log } }: { report: Report }) {
           </tr>
         </thead>
         <tbody>
-          {players.flat().map((name) => (
-            <tr key={name}>
+          {players.flat().map((name, i) => (
+            <tr
+              key={name}
+              className={i < players[0].length ? "firstPair" : "secondPair"}
+            >
               <td>{name}</td>
               {(["Point", "Fault"] as const).map((k) => (
                 <td key={k}>
@@ -73,7 +95,10 @@ export function Stats({ report: { players, log } }: { report: Report }) {
       {log.some((r) => r.kind === "Correction") && (
         <p>Score corrections don’t count toward player stats.</p>
       )}
-      <h3>Game log</h3>
+      <h3>
+        <ListOrdered aria-hidden />
+        Game log
+      </h3>
       {!log.length && <p>Tap Point or Fault to log the first rally.</p>}
       <ol>
         {log
@@ -81,6 +106,15 @@ export function Stats({ report: { players, log } }: { report: Report }) {
           .reverse()
           .map((r, i) => (
             <li key={log.length - i}>
+              <span className={"logMark " + r.kind} aria-hidden>
+                {r.kind === "Point" ? (
+                  <Plus />
+                ) : r.kind === "Fault" ? (
+                  <X />
+                ) : (
+                  <Pencil />
+                )}
+              </span>
               <div>
                 <span>
                   {r.kind} · {r.player}
@@ -114,6 +148,22 @@ export function Board({
   const finished =
     Math.max(...scores) >= 21 &&
     (Math.abs(scores[0] - scores[1]) >= 2 || Math.max(...scores) >= 30);
+  const singles = players[0].length === 1;
+  const last = log.at(-1);
+  const [a, b] = scores;
+  const complete = validScore(a, b);
+  const lead = a > b ? 0 : 1;
+  const status = complete
+    ? "Final"
+    : finished
+      ? "Check score"
+      : a === 29 && b === 29
+        ? "Decider"
+        : a === b && a >= 20
+          ? "Deuce"
+          : Math.max(a, b) >= 20
+            ? "Game point"
+            : "";
   function add(kind: Rally["kind"], player: string, i: number, value: number) {
     setEditing(false);
     // A manual correction doesn't establish who won the last rally.
@@ -133,90 +183,114 @@ export function Board({
   return (
     <>
       <input type="hidden" name="report" value={JSON.stringify(report)} />
-      {!finished && (
-        <div className="service">
-          <button
-            type="button"
-            aria-expanded={editing}
-            onClick={() => setEditing(!editing)}
-          >
-            <span aria-live="polite" aria-atomic="true">
-              <Shuttle /> Serving <b>{service.server}</b> ·{" "}
-              {scores[servingSide] % 2 ? "Left" : "Right"}
-            </span>
-            <ChevronDown aria-hidden />
-          </button>
-          {editing && (
-            <div className="serviceFields">
-              <label>
-                Server
+      <div className="scoreDock" data-finished={complete}>
+        <div className="scoreEntry liveBoard" aria-label="Score">
+          {players.map((side, i) => (
+            <div key={i}>
+              <div className="teamLabel">
+                {complete && lead === i && <Trophy aria-label="Winner" />}
+                {singles && !finished && i === servingSide ? (
+                  <span className="servingPlayer">
+                    <Shuttle />
+                    {service.server}
+                  </span>
+                ) : (
+                  side.join(" & ")
+                )}
+              </div>
+              <div className="scoreNumber">
                 <select
-                  value={service.server}
-                  onChange={(e) => {
-                    const server = e.target.value;
-                    setService({
-                      server,
-                      receiver: players[servingSide].includes(server)
-                        ? service.receiver
-                        : service.server,
-                    });
-                  }}
+                  aria-label={"Score for " + side.join(" & ")}
+                  value={scores[i]}
+                  onChange={(e) =>
+                    add("Correction", side.join(" & "), i, +e.target.value)
+                  }
                 >
-                  {players.flat().map((name) => (
-                    <option key={name}>{name}</option>
+                  {Array.from({ length: 31 }, (_, n) => (
+                    <option key={n}>{n}</option>
                   ))}
                 </select>
-              </label>
-              {players[0].length === 2 && (
+                <Pencil aria-hidden />
+              </div>
+            </div>
+          ))}
+          <span className="net" aria-hidden>
+            <Minus />
+          </span>
+        </div>
+        {!finished && (
+          <div className="service">
+            <button
+              type="button"
+              aria-expanded={editing}
+              onClick={() => setEditing(!editing)}
+            >
+              <span aria-live="polite" aria-atomic="true">
+                <Shuttle /> Serving <b>{service.server}</b>
+                <span>{scores[servingSide] % 2 ? "Left" : "Right"} court</span>
+              </span>
+              <ChevronDown aria-hidden />
+            </button>
+            {editing && (
+              <div className="serviceFields">
                 <label>
-                  Receiver
+                  Server
                   <select
-                    value={service.receiver}
-                    onChange={(e) =>
-                      setService({ ...service, receiver: e.target.value })
-                    }
+                    value={service.server}
+                    onChange={(e) => {
+                      const server = e.target.value;
+                      setService({
+                        server,
+                        receiver: players[servingSide].includes(server)
+                          ? service.receiver
+                          : service.server,
+                      });
+                    }}
                   >
-                    {players[1 - servingSide].map((name) => (
+                    {players.flat().map((name) => (
                       <option key={name}>{name}</option>
                     ))}
                   </select>
                 </label>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-      <div className="scoreEntry liveBoard">
-        {players.map((side, i) => {
-          const team = side.join(" & ");
-          return (
+                {players[0].length === 2 && (
+                  <label>
+                    Receiver
+                    <select
+                      value={service.receiver}
+                      onChange={(e) =>
+                        setService({ ...service, receiver: e.target.value })
+                      }
+                    >
+                      {players[1 - servingSide].map((name) => (
+                        <option key={name}>{name}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {!finished && (
+        <div className={singles ? "playerControls singles" : "playerControls"}>
+          {players.map((side, i) => (
             <div key={i}>
-              <select
-                aria-label={"Score for " + team}
-                name={team}
-                value={scores[i]}
-                onChange={(e) => add("Correction", team, i, +e.target.value)}
-              >
-                {Array.from({ length: 31 }, (_, n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
               {side.map((p) => (
                 <div key={p}>
-                  <strong
-                    className={
-                      !finished && p === service.server
-                        ? "servingPlayer"
-                        : undefined
-                    }
-                  >
-                    {!finished && p === service.server && <Shuttle />}
-                    {p}
-                  </strong>
+                  {!singles && (
+                    <strong
+                      className={
+                        p === service.server ? "servingPlayer" : undefined
+                      }
+                    >
+                      {p === service.server && <Shuttle />}
+                      {p}
+                    </strong>
+                  )}
                   <div className="rallyActions">
                     <button
                       type="button"
-                      disabled={finished}
                       aria-label={"Point for " + p}
                       onClick={() => add("Point", p, i, scores[i] + 1)}
                     >
@@ -225,7 +299,6 @@ export function Board({
                     </button>
                     <button
                       type="button"
-                      disabled={finished}
                       aria-label={"Fault by " + p}
                       onClick={() => add("Fault", p, 1 - i, scores[1 - i] + 1)}
                     >
@@ -236,11 +309,18 @@ export function Board({
                 </div>
               ))}
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
       <div className="undoRally">
-        <span>{finished ? "Game over" : "Tap a score to correct it"}</span>
+        <span role="status">
+          {status && <strong>{status}</strong>}
+          {last
+            ? last.kind === "Correction"
+              ? "Score adjusted"
+              : last.player + " · " + last.kind
+            : "Play to 21 · Win by two"}
+        </span>
         <button
           type="button"
           disabled={!log.length}

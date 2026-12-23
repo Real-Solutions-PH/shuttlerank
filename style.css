@@ -2657,86 +2657,12 @@ article:has(.positionDot) .locateUser {
     0 1px 5px #161c2255,
     0 0 0 11px #2375ee26;
 }
-.scoreEntry {
-  margin: 16px 0 24px;
-}
-.scoreEntry > div,
-.scoreStep,
-.gameTimer {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.scoreEntry > div {
-  padding: 16px 0;
-  justify-content: space-between;
-  border-top: 1px solid var(--line);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.scoreStep {
-  background: #f1f3ee;
-  border-radius: 6px;
-  padding: 4px;
-  gap: 0;
-}
-dialog.eventScreen .scoreStep button,
-dialog.eventScreen .gameTimer button {
-  width: 44px;
-  min-height: 44px;
-  margin: 0;
-  padding: 0;
-  flex: none;
-}
-dialog.eventScreen .scoreStep select {
-  width: 58px;
-  text-align: center;
-  text-align-last: center;
-  font-size: 25px;
-  font-weight: 800;
-  padding: 0;
-  margin: 0;
-  appearance: none;
-  background: white;
-  height: 48px;
-}
-dialog.eventScreen .scoreStep button:last-child {
-  background: var(--lime);
-}
-.gameTimer {
-  padding: 12px;
-  background: var(--pine);
-  color: white;
-  border-radius: 6px;
-  margin: 12px 0;
-  flex-wrap: wrap;
-}
-.gameTimer strong {
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(21px, 6vw, 28px);
-  margin-right: auto;
-}
-dialog.eventScreen .gameTimer button {
-  color: white;
-}
-dialog.eventScreen .gameTimer button:first-of-type {
-  width: auto;
-  padding: 0 10px;
-  background: var(--lime);
-  color: var(--pine);
-}
 .pastTime label {
   display: block;
   margin: 12px 0;
 }
 dialog.eventScreen .formatSwitch button {
   flex: 1;
-}
-@media (max-width: 360px) {
-  .scoreEntry > div {
-    flex-direction: column;
-    gap: 10px;
-  }
 }
 .accountLinks,
 .changeAccount {
@@ -3201,147 +3127,178 @@ main.covered > :is(section, article) {
     font-size: 13px;
   }
 }
-.liveBoard {
+/* Match and duel scoring */
+dialog.eventScreen:has(.scoringForm) {
+  --score-top: calc(63px + var(--top));
+  scroll-padding-top: calc(var(--score-top) + 180px);
+}
+dialog.eventScreen:has(.serviceFields) {
+  scroll-padding-top: calc(var(--score-top) + 260px);
+}
+.eventScreen:has(.scoringForm) > .top {
+  height: var(--score-top);
+}
+.scoringForm > h2 {
+  margin: 16px 0 4px;
+  font-size: 21px;
+}
+.scoringForm > p:not(.error) {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.scoreDock {
+  position: sticky;
+  top: var(--score-top);
+  z-index: 3;
+  background: white;
+  padding-block: 8px 5px;
+}
+.liveBoard,
+.playerControls {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+}
+.liveBoard {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 7px;
   background: var(--pine);
-  border-radius: 6px;
-  padding: 10px 6px;
-  color: white;
-  margin-bottom: 0;
-}
-.liveBoard > div {
-  display: grid;
-  grid-auto-rows: auto;
-  align-items: stretch;
-  justify-content: stretch;
-  border: 0;
-  padding: 0;
-  text-align: center;
-  min-width: 0;
-}
-.liveBoard > div > div {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
-  min-width: 0;
-  font-size: 14px;
-}
-dialog.eventScreen .liveBoard select {
-  font-size: 44px;
-  line-height: 1.2;
-  height: 62px;
-  font-weight: 850;
-  background: transparent;
-  border: 0;
-  appearance: none;
-  padding: 0;
   color: var(--lime);
   text-align: center;
-  text-align-last: center;
-  margin: 0;
+  padding: 14px 0 8px;
 }
-dialog.eventScreen .liveBoard > div + div select {
+.liveBoard:has(+ .service) {
+  border-radius: 7px 7px 0 0;
+}
+.liveBoard::before,
+.liveBoard::after {
+  content: "";
+  position: absolute;
+  inset: -40% 90% -20% auto;
+  width: 15%;
+  border: 2px solid #c9fa4626;
+  transform: skewX(-26deg);
+  z-index: -1;
+  background: linear-gradient(
+    transparent 60%,
+    #c9fa4626 60% 61%,
+    transparent 61%
+  );
+}
+.liveBoard::after {
+  inset: -20% auto -40% 90%;
+  border-color: #ced8ff30;
+  transform: rotate(180deg) skewX(-26deg);
+}
+.liveBoard > div + div {
   color: #ced8ff;
 }
-.liveBoard option {
+.teamLabel {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 700;
+  padding-inline: 14px;
+  text-wrap: balance;
+}
+.teamLabel svg.lucide {
+  width: 15px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.scoreNumber {
+  position: relative;
+  max-width: 126px;
+  margin: auto;
+}
+dialog.eventScreen .scoreNumber select {
+  display: block;
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: center;
+  text-align-last: center;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  font-size: clamp(48px, 15vw, 64px);
+  font-weight: 850;
+  line-height: 1.1;
+  height: 1.15em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -2px;
+}
+.scoreNumber option {
   color: var(--pine);
 }
-.rallyActions,
-.undoRally {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  justify-content: space-between;
-}
-dialog.eventScreen .rallyActions button,
-dialog.eventScreen .undoRally button {
-  margin: 0;
-  padding: 0;
-  gap: 2px;
-  font-size: 13px;
-  min-height: 44px;
-  width: auto;
-}
-dialog.eventScreen .rallyActions button {
-  flex: 1;
-  background: var(--lime);
-  min-width: 0;
-}
-dialog.eventScreen .rallyActions button + button {
-  background: #35414a;
+.scoreNumber svg.lucide {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 13px;
   color: white;
+  opacity: 0.65;
+  pointer-events: none;
 }
-.rallyActions svg.lucide {
-  width: 14px;
+.net {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  border-left: 1px dashed #ffffff40;
+  pointer-events: none;
 }
-.undoRally {
-  font-size: 13px;
-  margin-bottom: 8px;
-}
-.rallyStats table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.rallyStats :is(td, th) {
-  padding: 9px 2px;
-  border-bottom: 1px solid var(--line);
-}
-.rallyStats :is(td, th):first-child {
-  text-align: left;
-}
-.rallyStats ol {
-  list-style: none;
-  padding: 0;
-  max-height: 200px;
-  overflow: auto;
-}
-.rallyStats li {
-  display: flex;
-  justify-content: space-between;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line);
-  gap: 6px;
-}
-.rallyStats li b {
-  white-space: nowrap;
-}
-@media (max-width: 360px) {
-  .rallyActions svg.lucide {
-    display: none;
-  }
+.net svg.lucide {
+  position: absolute;
+  top: 58%;
+  left: 0;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  background: var(--pine);
+  height: 30px;
+  width: 24px;
 }
 .service {
-  background: var(--pine);
-  color: white;
-  margin-top: 16px;
-  border-radius: 6px 6px 0 0;
-  border-bottom: 1px solid #35414a;
+  background: #253039;
+  color: #fff;
+  border-radius: 0 0 7px 7px;
 }
-dialog.eventScreen .service button {
+dialog.eventScreen
+  .scoringForm
+  :is(.service, .undoRally, .rallyActions, .timingBar)
+  button {
+  padding: 0;
   margin: 0;
-  padding: 0 12px;
   min-height: 44px;
-  width: 100%;
-  color: #ced8ff;
-  background: transparent;
-  font-size: 14px;
-  justify-content: space-between;
+  gap: 5px;
+  width: auto;
+  touch-action: manipulation;
 }
-.service button span,
-.servingPlayer {
+dialog.eventScreen .scoringForm .service button {
+  width: 100%;
+  color: white;
+  background: transparent;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.service button > span {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 5px;
+  gap: 6px;
+  flex: 1;
+}
+.service button span svg,
+.servingPlayer svg {
+  flex: none;
+}
+.service button span span {
+  margin-left: auto;
+  white-space: nowrap;
+  color: #e4e9ff;
+  font-size: 13px;
 }
 .service button b,
-.service button span svg,
-.servingPlayer {
+.service button span svg {
   color: var(--lime);
 }
 .service button[aria-expanded="true"] > svg {
@@ -3363,14 +3320,270 @@ dialog.eventScreen .service button {
   padding: 6px;
   font-size: 16px;
 }
-.service + .liveBoard {
+.playerControls {
+  gap: 20px;
+  position: relative;
+  margin-top: 2px;
+}
+.playerControls::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 0;
+  left: 50%;
+  border-left: 1px solid var(--line);
+}
+.playerControls strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 10px 0 6px;
+  line-height: 20px;
+  font-size: 15px;
+  text-align: center;
+}
+.singles.playerControls {
+  margin-top: 8px;
+}
+.teamLabel .servingPlayer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+}
+.playerControls .servingPlayer svg {
+  background: var(--pine);
+  color: var(--lime);
+  padding: 3px;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.rallyActions,
+.undoRally,
+.timingBar,
+.gameTimer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+dialog.eventScreen .scoringForm .rallyActions button {
+  flex: 1.15;
+  font-size: 14px;
+  min-width: 0;
+  min-height: 48px;
+  gap: 3px;
+  font-weight: 740;
+  background: var(--lime);
+}
+dialog.eventScreen
+  .scoringForm
+  .playerControls
+  > div
+  + div
+  .rallyActions
+  button:first-child {
+  background: #ced8ff;
+}
+dialog.eventScreen .scoringForm .rallyActions button + button {
+  background: white;
+  border: 1px solid #ccd4db;
+  color: #414e5b;
+  flex: 1;
+}
+.rallyActions svg.lucide {
+  width: 16px;
+  stroke-width: 2.5;
+}
+.rallyActions button:active:not(:disabled) {
+  filter: brightness(0.88);
+  transform: scale(0.97);
+}
+.undoRally {
+  justify-content: space-between;
+  font-size: 13px;
+  color: #536270;
+  margin: 4px 0;
+}
+.undoRally strong {
+  padding: 4px 6px;
+  margin-right: 7px;
+  border-radius: 4px;
+  background: var(--pine);
+  color: var(--lime);
+}
+dialog.eventScreen .scoringForm .undoRally button {
+  font-size: 14px;
+  padding: 0 6px;
+}
+.timingBar {
+  background: #f1f3ee;
+  padding: 5px 8px;
+  border-radius: 6px;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+.gameTimer {
+  flex: 1;
+  gap: 2px;
+}
+.gameTimer strong {
+  font-size: clamp(16px, 4.8vw, 22px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.4px;
+  margin: 0 auto 0 4px;
+}
+dialog.eventScreen .scoringForm .gameTimer button {
+  min-width: 44px;
+}
+dialog.eventScreen .scoringForm .gameTimer button:first-of-type {
+  background: var(--pine);
+  color: white;
+  padding: 0 12px;
+  font-size: 14px;
+}
+dialog.eventScreen .scoringForm .changeTime {
+  font-size: 13px;
+  padding-inline: 5px;
+}
+.timingBar svg.lucide {
+  width: 16px;
+}
+.timingBar:has(.pastTime) {
+  display: block;
+  padding: 4px 12px;
+}
+dialog.eventScreen .scoringForm .timingBar:has(.pastTime) .changeTime {
+  margin-left: auto;
+}
+.pastTime label:first-child {
   margin-top: 0;
-  padding-top: 0;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+}
+dialog.eventScreen .scoringForm .saveResult {
+  margin: 14px 0 0;
+  min-height: 46px;
+}
+.scoringForm:has(.scoreDock[data-finished="false"]) .saveResult {
+  background: white;
+  border: 1px solid #ccd4db;
+}
+.rallyStats h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 22px 0 10px;
+  font-size: 17px;
+}
+.rallyStats table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+.rallyStats th {
+  background: #f1f3ee;
+  color: #52616b;
+  font-size: 12px;
+}
+.rallyStats :is(td, th) {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.rallyStats :is(td, th):first-child {
+  text-align: left;
+  font-weight: 650;
+}
+.rallyStats td:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: #ced8ff;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+.rallyStats .firstPair td:first-child::before {
+  background: var(--lime);
+}
+.rallyStats ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.rallyStats li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.logMark {
+  display: grid;
+  place-items: center;
+  background: #f1f3ee;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.logMark.Point {
+  background: var(--lime);
+}
+.logMark svg.lucide {
+  width: 16px;
+}
+.rallyStats li b {
+  white-space: nowrap;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
 }
 .rallyServer {
-  font-size: 13px;
+  font-size: 12px;
   color: #52616b;
   margin-top: 3px;
+}
+@media (max-width: 374px) {
+  .playerControls {
+    gap: 14px;
+  }
+  .rallyActions svg.lucide,
+  .timingBar .changeTime svg.lucide {
+    display: none;
+  }
+  .timingBar {
+    gap: 0;
+    padding: 4px;
+  }
+  dialog.eventScreen .scoringForm .gameTimer button:first-of-type {
+    padding: 0 6px;
+  }
+  .rallyStats :is(td, th) {
+    padding: 9px 5px;
+  }
+}
+@media (max-height: 600px) {
+  .liveBoard {
+    padding: 6px 0 2px;
+  }
+  dialog.eventScreen .scoreNumber select {
+    font-size: 38px;
+  }
+  .playerControls strong {
+    padding: 5px 0;
+    min-height: 30px;
+  }
+}
+@media (max-height: 460px) {
+  .scoreDock {
+    position: static;
+  }
+  dialog.eventScreen:has(.scoringForm) {
+    scroll-padding-top: var(--score-top);
+  }
 }

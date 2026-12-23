@@ -1,4 +1,4 @@
-import { Stats, type Report } from "./Rallies";
+import { validScore, Stats, type Report } from "./Rallies";
 import { UserRound, Swords, Map as MapIcon } from "lucide-react";
 import { Account } from "./Account";
 import { ScoreControls, matchTime } from "./ScoreControls";
@@ -216,11 +216,6 @@ function Connection({ remove }: { remove: () => void }) {
         </button>
       )}
     </div>
-  );
-}
-function validScore(a: number, b: number) {
-  return (
-    a !== b && Math.max(a, b) === Math.min(30, Math.max(21, Math.min(a, b) + 2))
   );
 }
 function App() {
@@ -1879,6 +1874,7 @@ function App() {
         )}
         {page === "Score duel" && (
           <form
+            className="scoringForm"
             onSubmit={(ev) => {
               ev.preventDefault();
               const data = new FormData(ev.currentTarget);
@@ -1905,25 +1901,23 @@ function App() {
               setHome("Profile");
             }}
           >
-            <h2>You vs {opponent}</h2>
-            {venue && <p>{venue}</p>}
+            {venue && (
+              <h2>
+                <MapPin aria-hidden />
+                {venue}
+              </h2>
+            )}
             <ScoreControls
               teams={["You", opponent]}
               clear={() => setScoreError("")}
+              error={scoreError}
+              action="Save duel"
             />
-            {scoreError && (
-              <p role="alert" className="error">
-                {scoreError}
-              </p>
-            )}
-            <button className="cta">
-              <Check />
-              Save duel
-            </button>
           </form>
         )}
         {page === "Record game" && (
           <form
+            className="scoringForm"
             onSubmit={(ev) => {
               ev.preventDefault();
               const data = new FormData(ev.currentTarget);
@@ -2000,16 +1994,12 @@ function App() {
               {e.name} · {e.ranked ? "Ranked" : "Casual"}{" "}
               {assigned?.players.length === 2 ? "singles" : "doubles"}
             </p>
-            <ScoreControls teams={teams} clear={() => setScoreError("")} />
-            {scoreError && (
-              <p className="error" role="alert">
-                {scoreError}
-              </p>
-            )}
-            <button className="cta">
-              <Check />
-              {e.ranked ? "Submit for confirmation" : "Save casual game"}
-            </button>
+            <ScoreControls
+              teams={teams}
+              clear={() => setScoreError("")}
+              error={scoreError}
+              action={e.ranked ? "Submit for confirmation" : "Save casual game"}
+            />
           </form>
         )}
         {page === "Game recap" && (

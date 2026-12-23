@@ -1,6 +1,13 @@
 import { Board, Stats, type Rally } from "./Rallies";
 import { useEffect, useState } from "react";
-import { Play, Pause, RotateCcw } from "lucide-react";
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  CalendarDays,
+  Timer,
+  Check,
+} from "lucide-react";
 function local(time: number) {
   const d = new Date(time);
   return new Date(time - d.getTimezoneOffset() * 60000)
@@ -53,7 +60,11 @@ export function matchTime(data: FormData) {
 export function ScoreControls({
   teams,
   clear,
+  action,
+  error,
 }: {
+  action: string;
+  error: string;
   teams: string[];
   clear: () => void;
 }) {
@@ -89,71 +100,78 @@ export function ScoreControls({
           change(entries);
         }}
       />
-      <div className="formatSwitch" role="group" aria-label="Match timing">
-        {["Live timer", "Past match"].map((label, i) => (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={past === !!i}
-            onClick={() => {
-              if (i && running) toggle();
-              setPast(!!i);
-              clear();
-            }}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="timingBar">
+        <button
+          type="button"
+          className="changeTime"
+          onClick={() => {
+            if (!past && running) toggle();
+            setPast(!past);
+            clear();
+          }}
+        >
+          {past ? <Timer /> : <CalendarDays />}
+          {past ? "Live timer" : "Past match"}
+        </button>
+        {past ? (
+          <div className="pastTime" onChange={clear}>
+            <label>
+              Started
+              <input
+                className="eventTime"
+                type="datetime-local"
+                name="playedFrom"
+                required
+                defaultValue={local(Date.now() - 1200000)}
+              />
+            </label>
+            <label>
+              Finished
+              <input
+                className="eventTime"
+                type="datetime-local"
+                name="playedUntil"
+                required
+                defaultValue={local(Date.now())}
+              />
+            </label>
+          </div>
+        ) : (
+          <div className="gameTimer">
+            <input type="hidden" name="started" value={start} />
+            <input type="hidden" name="running" value={running} />
+            <input type="hidden" name="elapsed" value={total} />
+            <strong role="timer">
+              {elapsed(total + (running ? now - running : 0))}
+            </strong>
+            <button type="button" onClick={toggle}>
+              {running ? <Pause /> : <Play />}
+              {running ? "Pause" : start ? "Resume" : "Start"}
+            </button>
+            <button
+              type="button"
+              aria-label="Reset timer"
+              disabled={!start}
+              onClick={() => {
+                setStart(0);
+                run(0);
+                setTotal(0);
+              }}
+            >
+              <RotateCcw />
+            </button>
+          </div>
+        )}
       </div>
-      {past ? (
-        <div className="pastTime" onChange={clear}>
-          <label>
-            Started
-            <input
-              className="eventTime"
-              type="datetime-local"
-              name="playedFrom"
-              required
-              defaultValue={local(Date.now() - 1200000)}
-            />
-          </label>
-          <label>
-            Finished
-            <input
-              className="eventTime"
-              type="datetime-local"
-              name="playedUntil"
-              required
-              defaultValue={local(Date.now())}
-            />
-          </label>
-        </div>
-      ) : (
-        <div className="gameTimer">
-          <input type="hidden" name="started" value={start} />
-          <input type="hidden" name="running" value={running} />
-          <input type="hidden" name="elapsed" value={total} />
-          <strong role="timer">
-            {elapsed(total + (running ? now - running : 0))}
-          </strong>
-          <button type="button" onClick={toggle}>
-            {running ? <Pause /> : <Play />}
-            {running ? "Pause" : start ? "Resume" : "Start"}
-          </button>
-          <button
-            type="button"
-            aria-label="Reset timer"
-            disabled={!start}
-            onClick={() => {
-              setStart(0);
-              run(0);
-              setTotal(0);
-            }}
-          >
-            <RotateCcw />
-          </button>
-        </div>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
       )}
+      <button className="cta saveResult">
+        <Check />
+        {action}
+      </button>
       <Stats report={report} />
     </>
   );
