@@ -1,5 +1,99 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ArrowRight } from "lucide-react";
+
+const demoCode = "246810";
+const codeLength = demoCode.length;
+const digits = (text: string) => text.replace(/\D/g, "").slice(0, codeLength);
+
+// Keep one native input for autofill, assistive technology and keyboard editing.
+function VerificationCode({
+  value,
+  change,
+  invalid,
+}: {
+  value: string;
+  change: (next: string) => void;
+  invalid: boolean;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [[start, end], select] = useState([0, 0]);
+  useEffect(() => {
+    if (invalid) {
+      input.current?.focus();
+      input.current?.select();
+    }
+  }, [invalid]);
+  return (
+    <label className="verification">
+      Verification code
+      <span className="codeBoxes">
+        <input
+          ref={input}
+          autoFocus
+          name="code"
+          type="text"
+          autoComplete="one-time-code"
+          inputMode="numeric"
+          enterKeyHint="done"
+          maxLength={codeLength}
+          required
+          aria-label="Verification code, 6 digits"
+          aria-invalid={invalid}
+          aria-describedby={invalid ? "codeHint accountError" : "codeHint"}
+          value={value}
+          onChange={(e) => change(digits(e.currentTarget.value))}
+          onSelect={({ currentTarget: el }) =>
+            select([el.selectionStart ?? 0, el.selectionEnd ?? 0])
+          }
+          onClick={(e) => {
+            if (!e.detail) return;
+            const el = e.currentTarget;
+            const box = el.getBoundingClientRect();
+            const i = Math.min(
+              value.length,
+              Math.max(
+                0,
+                Math.floor(((e.clientX - box.left) * codeLength) / box.width),
+              ),
+            );
+            el.setSelectionRange(i, i + 1);
+          }}
+          onPaste={(e) => {
+            e.preventDefault();
+            const pasted = digits(e.clipboardData.getData("text"));
+            if (!pasted) return;
+            const el = e.currentTarget;
+            if (pasted.length === codeLength) el.select();
+            el.setRangeText(
+              pasted,
+              el.selectionStart ?? 0,
+              el.selectionEnd ?? 0,
+              "end",
+            );
+            const next = digits(el.value);
+            if (el.value !== next) el.value = next;
+            change(next);
+            select([el.selectionStart ?? 0, el.selectionEnd ?? 0]);
+          }}
+        />
+        {Array.from({ length: codeLength }, (_, i) => (
+          <span
+            key={i}
+            aria-hidden="true"
+            data-active={
+              start === end
+                ? i === Math.min(start, codeLength - 1)
+                : i >= start && i < end
+            }
+            data-selected={i >= start && i < end}
+          >
+            {value[i]}
+          </span>
+        ))}
+      </span>
+    </label>
+  );
+}
 
 export function Account({
   signup,
@@ -10,24 +104,35 @@ export function Account({
   switchMode: () => void;
   complete: (name: string) => void;
 }) {
+  const flow = useRef<HTMLDivElement>(null);
   const [short, setShort] = useState(false);
   useEffect(() => {
     const viewport = window.visualViewport;
-    if (!viewport) return;
+    const dialog = flow.current?.closest("dialog");
+    if (!viewport || !dialog) return;
     const resize = () => {
+      // The iOS keyboard can pan the entire web view, including fixed dialogs.
+      const offset = viewport.scale === 1 ? Math.max(0, viewport.offsetTop) : 0;
+      dialog.style.setProperty("--auth-offset", offset + "px");
       setShort(viewport.height < 555 || innerHeight - viewport.height > 110);
     };
     resize();
     viewport.addEventListener("resize", resize);
-    return () => viewport.removeEventListener("resize", resize);
+    viewport.addEventListener("scroll", resize);
+    return () => {
+      dialog.style.removeProperty("--auth-offset");
+      viewport.removeEventListener("resize", resize);
+      viewport.removeEventListener("scroll", resize);
+    };
   }, []);
   const [email, setEmail] = useState("");
   const [player, setPlayer] = useState("");
+  const [code, setCode] = useState("");
   const [verify, setVerify] = useState(false);
   const [error, setError] = useState("");
   const action = signup ? "Sign up" : "Sign in";
   return (
-    <div className={short ? "accountFlow short" : "accountFlow"}>
+    <div ref={flow} className={short ? "accountFlow short" : "accountFlow"}>
       <div className={"accountArt " + (signup ? "partners" : "return")}>
         <div className="brand">
           <img src="/mark.svg" alt="" />
@@ -55,10 +160,10 @@ export function Account({
             ? "Join the game."
             : "Welcome back."}
       </h1>
-      <p>
+      <p id="codeHint">
         {verify ? (
           <>
-            Use demo code <b>246810</b> for {email}. No email will be sent.
+            Use demo code <b>{demoCode}</b> for {email}. No email will be sent.
           </>
         ) : signup ? (
           "Find a court and meet your next doubles partner."
@@ -72,8 +177,8 @@ export function Account({
         onSubmit={(e) => {
           e.preventDefault();
           if (verify) {
-            if (new FormData(e.currentTarget).get("code") !== "246810") {
-              setError("Use the six-digit demo code shown above.");
+            if (code !== demoCode) {
+              setError("Incorrect code. Try the demo code shown above.");
               return;
             }
             complete(signup ? player.trim() : "Jamie Reyes");
@@ -88,17 +193,14 @@ export function Account({
         }}
       >
         {verify ? (
-          <label>
-            Verification code
-            <input
-              name="code"
-              inputMode="numeric"
-              maxLength={6}
-              required
-              placeholder="6 digits"
-              onChange={() => setError("")}
-            />
-          </label>
+          <VerificationCode
+            value={code}
+            change={(next) => {
+              setCode(next);
+              setError("");
+            }}
+            invalid={!!error}
+          />
         ) : (
           <>
             {signup && (
@@ -126,17 +228,18 @@ export function Account({
           </>
         )}
         {error && (
-          <p role="alert" className="error">
+          <p id="accountError" role="alert" className="error">
             {error}
           </p>
         )}
-        <button className="cta">
+        <button className="cta" disabled={verify && code.length !== codeLength}>
           {verify ? action : "Continue"} <ArrowRight />
         </button>
       </form>
       {verify ? (
         <button
           onClick={() => {
+            setCode("");
             setVerify(false);
             setError("");
           }}

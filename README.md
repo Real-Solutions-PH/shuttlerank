@@ -37,3 +37,11 @@ See [design guidelines](BRAND.md) and [matchmaking research](MATCHMAKING.md). Co
 On first launch choose Sign in, Sign up or Continue as guest. Guest mode is remembered locally. My profile also offers both account actions. Enter a sample email and use the displayed demo code 246810. Sign up previews a custom display name for this session. Sign in uses the Jamie Reyes sample profile. Both flows share the prototype’s sample data. Sign out resets the display name. No account is created and no email is stored or sent.
 
 The local illustrations in public/illustrations also appear when a court search has no results and when the Friends list is empty.
+
+## Verification screen review
+
+With the local app running, use `node verify-account.mjs` to check **Continue → Verification** on both Sign in and Sign up. The same checks run in `npm test`. Review the `test-results/verify*.png` captures for both flows, including the short keyboard layout, focus, partial entry, error and completed states.
+
+- Confirm six distinct digit boxes in one row and one labeled numeric entry for assistive technology. Check a leading zero, backspace, replacing a digit, and pasting a full code.
+- Check the disabled action before the sixth digit and the inline error for an incorrect code. Change email should clear the code.
+- On iOS, focus the email and code fields. Check the header clears the clock and the submit action remains reachable with the keyboard open. The browser suite checks the autofill hint and whole-value entry. The prototype does not send messages for testing live system autofill.

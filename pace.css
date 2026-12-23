@@ -816,15 +816,71 @@ dialog .planner .fixture .matchActions button {
   outline: 3px solid var(--lime);
   outline-offset: 1px;
 }
-.accountFlow input[name="code"] {
-  font-size: 22px;
-  text-align: center;
-  letter-spacing: 0.35em;
-  font-variant-numeric: tabular-nums;
+dialog.eventScreen[open]:has(.accountFlow) {
+  top: var(--auth-offset, 0px);
+  bottom: auto;
 }
-.accountFlow input[name="code"]::placeholder {
-  letter-spacing: normal;
-  font-size: 16px;
+.codeBoxes {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(5px, 2vw, 10px);
+  margin: 10px 0 0;
+}
+.accountFlow .codeBoxes input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  padding: 0;
+  cursor: text;
+}
+.codeBoxes span {
+  display: grid;
+  place-items: center;
+  height: clamp(48px, 14vw, 64px);
+  font-size: 26px;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid #87929b;
+  border-radius: var(--corner);
+}
+.codeBoxes span:not(:empty) {
+  background: #f2f4fc;
+  border-color: var(--pine);
+}
+.codeBoxes:focus-within span[data-active="true"] {
+  outline: 2px solid var(--pine);
+  outline-offset: -2px;
+  box-shadow: 0 0 0 3px var(--lime);
+}
+.codeBoxes:focus-within span[data-selected="true"] {
+  background: var(--lilac);
+}
+.codeBoxes:focus-within span[data-active="true"]:empty::before {
+  content: "";
+  width: 2px;
+  height: 24px;
+  background: var(--pine);
+}
+.accountFlow .codeBoxes input[aria-invalid="true"] ~ span {
+  background: #fff4f3;
+  border-color: #ac2929;
+  color: #9c2020;
+  box-shadow: none;
+  outline-color: #ac2929;
+}
+.accountFlow .error {
+  color: #9c2020;
+  font-size: 14px;
+  margin: 6px 0;
+}
+.accountFlow button.cta:disabled {
+  background: var(--mist);
+  color: var(--muted-ink);
+  opacity: 1;
 }
 .accountFlow:has(input[name="code"]) .accountArt {
   max-height: 150px;
