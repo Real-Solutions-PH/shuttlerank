@@ -110,14 +110,22 @@ await d
   .locator(".matchActions")
   .getByText("21–16")
   .waitFor();
+assert.equal(
+  await d
+    .locator(".fixture")
+    .first()
+    .getByRole("button", { name: "Record game" })
+    .count(),
+  0,
+);
 p.on("dialog", (dialog) => dialog.accept());
 await d.getByRole("button", { name: "Remove", exact: true }).first().click();
 await d.getByRole("button", { name: "Remove", exact: true }).first().click();
 await d.getByLabel("Schedule").selectOption("1");
 await click("Add match");
 await click("Singles");
-await d.getByLabel("Player 1").selectOption("-1");
-await d.getByLabel("Player 2").selectOption({ index: 2 });
+await d.getByLabel("Player 2").selectOption("-1");
+await d.getByLabel("Player 1").selectOption({ index: 2 });
 await click("Save match");
 await click("Add match");
 assert.ok(
@@ -136,4 +144,16 @@ await d
   .first()
   .click();
 await d.getByText(/Casual singles/).waitFor();
+await d.locator(".scoreEntry select").first().selectOption("21");
+await d.locator(".scoreEntry select").last().selectOption("13");
+await click("Save casual game");
+await d.locator(".rallyStats li b").first().getByText("21–13").waitFor();
+await p.waitForFunction(() =>
+  JSON.parse(localStorage.events).some((e) =>
+    e.plan?.matches?.some(
+      (m) =>
+        m.result === "13–21" && m.report.log.at(-1).score.join("–") === "13–21",
+    ),
+  ),
+);
 await b.close();

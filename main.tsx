@@ -1952,11 +1952,10 @@ function App() {
                 " · " +
                 timing;
               if (assigned) {
-                const score = assigned.players
+                const reversed = assigned.players
                   .slice(assigned.players.length / 2)
-                  .includes(-1)
-                  ? [b, a]
-                  : [a, b];
+                  .includes(-1);
+                const score = reversed ? [b, a] : [a, b];
                 updateEvent({
                   plan: {
                     ...plan,
@@ -1965,7 +1964,15 @@ function App() {
                         ? {
                             ...m,
                             timing,
-                            report,
+                            report: reversed
+                              ? {
+                                  players: report.players.slice().reverse(),
+                                  log: report.log.map((r) => ({
+                                    ...r,
+                                    score: r.score.slice().reverse(),
+                                  })),
+                                }
+                              : report,
                             result:
                               score.join("–") + (e.ranked ? " · Pending" : ""),
                           }

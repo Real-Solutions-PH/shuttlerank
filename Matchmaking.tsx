@@ -533,6 +533,7 @@ export function Matchmaking({
             {!draft && canEdit && (
               <>
                 <button
+                  disabled={!!m.result}
                   aria-label="Edit"
                   title="Edit"
                   onClick={() => {
@@ -556,7 +557,7 @@ export function Matchmaking({
                 </button>
               </>
             )}
-            {!draft && (canEdit || m.players.includes(actor)) && (
+            {!draft && !m.result && (canEdit || m.players.includes(actor)) && (
               <button
                 aria-label="Record game"
                 title="Record game"
