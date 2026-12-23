@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 export function Drawer({
   action,
@@ -16,6 +16,10 @@ export function Drawer({
   const drag = useRef<{ start: number; height: number; max: number } | null>(
     null,
   );
+  const results = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (results.current) results.current.scrollTop = 0;
+  }, [title]);
   const moved = useRef(false);
   const [full, expand] = useState(false);
   const [height, resize] = useState<number>();
@@ -98,7 +102,9 @@ export function Drawer({
         {closed ? <ChevronUp /> : <ChevronDown />}
       </button>
       {action}
-      <div id="results">{children}</div>
+      <div id="results" ref={results}>
+        {children}
+      </div>
     </section>
   );
 }

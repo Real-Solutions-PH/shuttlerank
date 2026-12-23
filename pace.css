@@ -923,3 +923,9 @@ dialog .pick button[aria-pressed="true"] {
     overflow: visible;
   }
 }
+@media (max-width: 360px) {
+  .grip span {
+    width: 32px;
+    left: 56%;
+  }
+}

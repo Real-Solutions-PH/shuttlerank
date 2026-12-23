@@ -68,4 +68,15 @@ for (const gesture of [
   await grip.tap();
   await p.waitForTimeout(450);
 }
+await p.setViewportSize({ width: 320, height: 568 });
+const results = p.locator("#results");
+for (const section of ["Maps", "Events", "Clubs", "Maps"]) {
+  await p.locator("nav").getByText(section, { exact: true }).click();
+  assert.equal(await results.evaluate((el) => el.scrollTop), 0);
+  const handle = await grip.locator("span").boundingBox();
+  const find = await p.locator(".findAction").boundingBox();
+  assert.ok(handle.x >= find.x + find.width + 4);
+  await results.evaluate((el) => (el.scrollTop = 100));
+  assert.ok((await results.evaluate((el) => el.scrollTop)) > 0);
+}
 await b.close();

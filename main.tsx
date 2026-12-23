@@ -38,6 +38,8 @@ import {
   Search,
   ChevronRight,
   LocateFixed,
+  MapPinned,
+  RotateCcw,
   X,
   Trophy,
   Check,
@@ -997,13 +999,14 @@ function App() {
             </label>{" "}
             <button
               aria-label="Center Metro Manila"
+              title="Center Metro Manila"
               className="centerMap"
               onClick={() => {
                 setClosed(true);
                 reset();
               }}
             >
-              <LocateFixed />
+              <MapPinned aria-hidden />
             </button>
           </div>
           {home === "Maps" && (
@@ -1154,7 +1157,7 @@ function App() {
                   C(false);
                 }}
               >
-                <LocateFixed />
+                <RotateCcw aria-hidden />
                 Reset search
               </button>
             </div>
@@ -1469,7 +1472,7 @@ function App() {
                     clearFinderFilters();
                   }}
                 >
-                  <LocateFixed />
+                  <RotateCcw aria-hidden />
                   Show all local games
                 </button>
               </>
