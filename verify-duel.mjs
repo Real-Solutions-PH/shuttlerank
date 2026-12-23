@@ -15,10 +15,18 @@ await nav("Duel");
 await p.getByRole("combobox", { name: "Opponent" }).selectOption({ index: 1 });
 await shot("duel");
 await p.getByText("Start duel").click();
+const server = d.locator(".servingPlayer");
+assert.equal(await server.innerText(), "You");
 await d.getByLabel("Point for You").click();
+assert.match(await d.locator(".service button").innerText(), /Left/);
+
 await d.getByLabel("Fault by Ana Reyes").click();
 await d.getByLabel("Fault by You").click();
+assert.equal(await server.innerText(), "Ana Reyes");
+await shot("serveSingles");
 await d.getByText("Undo").click();
+assert.equal(await server.innerText(), "You");
+assert.match(await d.locator(".service button").innerText(), /Right/);
 assert.deepEqual(await d.locator("tbody td").allTextContents(), [
   "You",
   "1",
@@ -30,6 +38,7 @@ assert.deepEqual(await d.locator("tbody td").allTextContents(), [
 assert.equal(await d.locator(".scoreEntry select").first().inputValue(), "2");
 await shot("rallies");
 await d.locator(".scoreEntry select").first().selectOption("21");
+assert.equal(await server.count(), 0);
 await d.getByText("Save duel").click();
 await p.reload();
 await p.getByText(/Duel vs Ana/).click();
@@ -41,6 +50,10 @@ await p
   .selectOption({ index: 1 });
 await p.getByText("Start duel").click();
 await d.getByText(/Rally Point/).waitFor();
+await d.locator(".service button").click();
+await d.locator(".service select").selectOption("Ana Reyes");
+await d.getByLabel("Fault by Ana Reyes").click();
+assert.equal(await server.innerText(), "You");
 await p.keyboard.press("Escape");
 await nav("Clubs");
 await p.locator(".clubEntry").first().getByText("After-work doubles").waitFor();

@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
 const b = await chromium.launch({ channel: "chrome" });
 const p = await b.newPage();
@@ -31,14 +32,56 @@ for (const s of [
   await p.getByText(s, { exact: true }).first().click();
 const scoreRows = p.locator("dialog tbody tr");
 if ((await scoreRows.count()) !== 4) throw Error("Missing doubles players");
-await p.locator(".rallyActions").nth(1).getByText("Point").click();
+const service = p.locator(".service button");
+async function expectServe(name, court) {
+  assert.equal(await p.locator(".servingPlayer").innerText(), name);
+  assert.ok((await service.innerText()).includes(court));
+}
+const rally = (index, kind) =>
+  p.locator(".rallyActions").nth(index).getByText(kind).click();
+const undo = () => p.getByRole("button", { name: "Undo", exact: true }).click();
+await expectServe("You", "Right");
+await rally(1, "Point");
+await expectServe("You", "Left");
 await p.locator(".rallyActions").nth(3).getByText("Fault").click();
 if (
   (await scoreRows.nth(1).locator("td").nth(1).innerText()) !== "1" ||
   (await scoreRows.nth(3).locator("td").nth(2).innerText()) !== "1"
 )
   throw Error("Incorrect rally attribution");
+await expectServe("You", "Right");
 await p.screenshot({ path: "test-results/doublesBoard.png" });
+// Full change-of-service cycle after the serving pair won two rallies.
+await rally(2, "Point");
+await expectServe("Carlo", "Left");
+await rally(3, "Fault");
+await expectServe("Ana", "Left");
+await p.screenshot({ path: "test-results/serveDoubles.png" });
+await rally(3, "Point");
+await expectServe("Ben", "Right");
+await rally(0, "Point");
+await expectServe("You", "Right");
+for (let i = 0; i < 4; i++) await undo();
+await expectServe("You", "Right");
+await p.setViewportSize({ width: 320, height: 568 });
+await service.click();
+assert.ok(
+  await p.locator("dialog").evaluate((el) => el.scrollWidth <= el.clientWidth),
+);
+await p.screenshot({ path: "test-results/servePicker.png" });
+await p.setViewportSize({ width: 390, height: 844 });
+await p.locator(".service select").first().selectOption("Ana");
+await p.locator(".service select").last().selectOption("Carlo");
+await service.click();
+await rally(1, "Fault");
+await expectServe("Ben", "Left");
+await undo();
+await expectServe("Ana", "Right");
+await p.locator(".scoreEntry select").first().selectOption("5");
+await expectServe("Ana", "Left");
+await undo();
+await expectServe("Ana", "Right");
+
 await p.locator(".scoreEntry select").first().selectOption("21");
 await p.locator(".scoreEntry select").last().selectOption("16");
 await p.locator(".scoreEntry select").last().selectOption("20");

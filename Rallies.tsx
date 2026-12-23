@@ -1,5 +1,45 @@
-import { Plus, X, Undo2 } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, Plus, X, Undo2 } from "lucide-react";
+type Service = { server: string; receiver: string };
+
+function nextService(
+  players: string[][],
+  current: Service,
+  servingSide: number,
+  winner: number,
+  scores: number[],
+  newScore: number,
+): Service {
+  // Both players face each other in the same service court (even right, odd left).
+  // When the service court changes, the other opponent faces the shuttle.
+  const { server, receiver } = current;
+  const switchCourt = scores[servingSide] % 2 !== newScore % 2;
+  function opposite(side: number, player: string) {
+    return switchCourt
+      ? (players[side].find((name) => name !== player) ?? player)
+      : player;
+  }
+  const facing = opposite(1 - servingSide, receiver);
+  if (winner === servingSide) return { server, receiver: facing };
+  // On a side-out neither pair moves. Use the players already in the new court.
+  return { server: facing, receiver: opposite(servingSide, server) };
+}
+
+function Shuttle() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="currentColor"
+    >
+      <path d="M4 14a4.25 4.25 0 0 0 6 6zM5 12l5-10 4 1-6.8 11zM8.4 15.1 15.6 4l4.4 4.4-11.1 7.2zM10 16.8 21 10l1 4-10 5z" />
+    </svg>
+  );
+}
 export type Rally = {
+  service?: Service;
   kind: "Point" | "Fault" | "Correction";
   player: string;
   score: number[];
@@ -41,9 +81,14 @@ export function Stats({ report: { players, log } }: { report: Report }) {
           .reverse()
           .map((r, i) => (
             <li key={log.length - i}>
-              <span>
-                {r.kind} · {r.player}
-              </span>
+              <div>
+                <span>
+                  {r.kind} · {r.player}
+                </span>
+                {r.kind !== "Correction" && r.service && (
+                  <div className="rallyServer">Server · {r.service.server}</div>
+                )}
+              </div>
               <b>{r.score.join("–")}</b>
             </li>
           ))}
@@ -59,19 +104,88 @@ export function Board({
   change: (log: Rally[]) => void;
 }) {
   const { players, log } = report;
+  const [service, setService] = useState<Service>({
+    server: players[0][0],
+    receiver: players[1][0],
+  });
+  const [editing, setEditing] = useState(false);
+  const servingSide = players[0].includes(service.server) ? 0 : 1;
   const scores = log.at(-1)?.score ?? [0, 0];
   const finished =
     Math.max(...scores) >= 21 &&
     (Math.abs(scores[0] - scores[1]) >= 2 || Math.max(...scores) >= 30);
   function add(kind: Rally["kind"], player: string, i: number, value: number) {
+    setEditing(false);
+    // A manual correction doesn't establish who won the last rally.
+    if (kind !== "Correction" || i === servingSide) {
+      setService(nextService(players, service, servingSide, i, scores, value));
+    }
     change([
       ...log,
-      { kind, player, score: scores.map((v, n) => (i === n ? value : v)) },
+      {
+        kind,
+        player,
+        service,
+        score: scores.map((v, n) => (i === n ? value : v)),
+      },
     ]);
   }
   return (
     <>
       <input type="hidden" name="report" value={JSON.stringify(report)} />
+      {!finished && (
+        <div className="service">
+          <button
+            type="button"
+            aria-expanded={editing}
+            onClick={() => setEditing(!editing)}
+          >
+            <span aria-live="polite" aria-atomic="true">
+              <Shuttle /> Serving <b>{service.server}</b> ·{" "}
+              {scores[servingSide] % 2 ? "Left" : "Right"}
+            </span>
+            <ChevronDown aria-hidden />
+          </button>
+          {editing && (
+            <div className="serviceFields">
+              <label>
+                Server
+                <select
+                  value={service.server}
+                  onChange={(e) => {
+                    const server = e.target.value;
+                    setService({
+                      server,
+                      receiver: players[servingSide].includes(server)
+                        ? service.receiver
+                        : service.server,
+                    });
+                  }}
+                >
+                  {players.flat().map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </select>
+              </label>
+              {players[0].length === 2 && (
+                <label>
+                  Receiver
+                  <select
+                    value={service.receiver}
+                    onChange={(e) =>
+                      setService({ ...service, receiver: e.target.value })
+                    }
+                  >
+                    {players[1 - servingSide].map((name) => (
+                      <option key={name}>{name}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       <div className="scoreEntry liveBoard">
         {players.map((side, i) => {
           const team = side.join(" & ");
@@ -89,7 +203,16 @@ export function Board({
               </select>
               {side.map((p) => (
                 <div key={p}>
-                  <strong>{p}</strong>
+                  <strong
+                    className={
+                      !finished && p === service.server
+                        ? "servingPlayer"
+                        : undefined
+                    }
+                  >
+                    {!finished && p === service.server && <Shuttle />}
+                    {p}
+                  </strong>
                   <div className="rallyActions">
                     <button
                       type="button"
@@ -121,7 +244,12 @@ export function Board({
         <button
           type="button"
           disabled={!log.length}
-          onClick={() => change(log.slice(0, -1))}
+          onClick={() => {
+            const previous = log.at(-1)?.service;
+            if (previous) setService(previous);
+            setEditing(false);
+            change(log.slice(0, -1));
+          }}
         >
           <Undo2 />
           Undo
