@@ -5,6 +5,7 @@ const p = await b.newPage({ viewport: { width: 402, height: 874 } });
 p.setDefaultTimeout(3000);
 await p.goto("http://localhost:3188");
 await p.getByRole("button", { name: "Continue as guest" }).click();
+await p.locator("nav").getByText("Maps").click();
 const d = p.locator("dialog");
 const click = (s) => p.getByText(s, { exact: true }).first().click();
 const snap = (s) => p.screenshot({ path: "test-results/" + s + ".png" });
@@ -19,7 +20,7 @@ const pinStyle = () =>
       getComputedStyle(el.querySelector("i")).backgroundColor,
     ]);
 const courtStyle = await pinStyle();
-await click("Events & groups");
+await click("Events");
 await p.locator(".pin sub").first().waitFor();
 assert.deepEqual(await pinStyle(), courtStyle);
 await snap("eventPins");
@@ -96,13 +97,19 @@ await d.evaluate((el) => (el.scrollTop = 0));
 await snap("pastGame");
 await click("Save casual game");
 await d.getByText(/00:35:00/).waitFor();
-await d.getByText("21–16").waitFor();
+await d.locator(".fixture strong").filter({ hasText: "21–16" }).waitFor();
 await p.reload();
+await p.locator("nav").getByText("Maps").click();
 await p.getByLabel("My profile").click();
 await click("Saturday rally");
 await click("Matchmaking");
 assert.equal(await d.locator(".fixture").count(), 2);
-await d.locator(".fixture").first().getByText("21–16").waitFor();
+await d
+  .locator(".fixture")
+  .first()
+  .locator(".matchActions")
+  .getByText("21–16")
+  .waitFor();
 p.on("dialog", (dialog) => dialog.accept());
 await d.getByRole("button", { name: "Remove", exact: true }).first().click();
 await d.getByRole("button", { name: "Remove", exact: true }).first().click();

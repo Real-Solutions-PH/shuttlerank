@@ -1,3 +1,4 @@
+import { Stats, type Report } from "./Rallies";
 import { Avatar } from "./Profile";
 import { useState, useRef, useLayoutEffect } from "react";
 import { records } from "./records";
@@ -11,6 +12,7 @@ import {
 } from "lucide-react";
 export type Match = {
   result?: string;
+  report?: Report;
   timing?: string;
   court: number;
   slot: number;
@@ -177,7 +179,12 @@ export function Matchmaking({
         draft.players.length !== matches[index].players.length,
     )
   )
-    pending[position] = { ...draft, result: undefined, timing: undefined };
+    pending[position] = {
+      ...draft,
+      result: undefined,
+      timing: undefined,
+      report: undefined,
+    };
   const queue = timed
     ? pending.sort((a, b) => a.slot - b.slot || a.court - b.court)
     : rounds(pending);
@@ -515,6 +522,12 @@ export function Matchmaking({
             ))}
           </div>
           {m.timing && <small>{m.timing}</small>}
+          {m.report && (
+            <details>
+              <summary>Game details</summary>
+              <Stats report={m.report} />
+            </details>
+          )}
           <div className="matchActions">
             {m.result && <strong>{m.result}</strong>}
             {!draft && canEdit && (

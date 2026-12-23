@@ -10,6 +10,7 @@ const p = await browser.newPage({
 p.setDefaultTimeout(4000);
 await p.goto("http://localhost:3188");
 await p.getByRole("button", { name: "Continue as guest" }).click();
+await p.locator("nav").getByText("Maps").click();
 const btn = p.getByLabel("Center on my location");
 const dot = p.locator(".positionDot");
 const map = p.locator("#map");
@@ -41,6 +42,7 @@ await p.waitForTimeout(300);
 assert(await centered());
 await p.context().clearPermissions();
 await p.reload();
+await p.locator("nav").getByText("Maps").click();
 await btn.tap();
 await p.getByText(/Allow location access/).waitFor();
 assert.equal(await dot.count(), 0);

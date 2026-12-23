@@ -5,6 +5,7 @@ p.setDefaultTimeout(3000);
 p.on("pageerror", console.error);
 await p.goto("http://localhost:3188");
 await p.getByRole("button", { name: "Continue as guest" }).click();
+await p.locator("nav").getByText("Maps").click();
 for (const [width, height] of [
   [1350, 850],
   [820, 1024],
@@ -20,7 +21,7 @@ for (const [width, height] of [
   await p.screenshot({ path: "test-results/" + width + ".png" });
 }
 for (const s of [
-  "Events & groups",
+  "Events",
   "After-work doubles",
   "Join group",
   "Join event",
@@ -28,6 +29,16 @@ for (const s of [
   "Record game",
 ])
   await p.getByText(s, { exact: true }).first().click();
+const scoreRows = p.locator("dialog tbody tr");
+if ((await scoreRows.count()) !== 4) throw Error("Missing doubles players");
+await p.locator(".rallyActions").nth(1).getByText("Point").click();
+await p.locator(".rallyActions").nth(3).getByText("Fault").click();
+if (
+  (await scoreRows.nth(1).locator("td").nth(1).innerText()) !== "1" ||
+  (await scoreRows.nth(3).locator("td").nth(2).innerText()) !== "1"
+)
+  throw Error("Incorrect rally attribution");
+await p.screenshot({ path: "test-results/doublesBoard.png" });
 await p.locator(".scoreEntry select").first().selectOption("21");
 await p.locator(".scoreEntry select").last().selectOption("16");
 await p.locator(".scoreEntry select").last().selectOption("20");
@@ -46,6 +57,7 @@ await p.locator(".stats").getByText("62.5%").waitFor();
 await p.locator(".milestone").getByText("8 / 10", { exact: true }).waitFor();
 await p.locator(".stats").getByText("1,527").waitFor();
 await p.keyboard.press("Escape");
+await p.locator("nav").getByText("Maps").click();
 await p.getByText("Players", { exact: true }).click();
 await p.getByText("Ana Reyes").first().click();
 await p.getByText("Connect", { exact: true }).click();
@@ -84,6 +96,7 @@ await p.locator("[name=name]").fill("Sunday rally");
 await p.locator("form button.cta").click();
 await p.getByText("Sunday rally").first().waitFor();
 await p.reload();
+await p.locator("nav").getByText("Maps").click();
 await p.getByLabel("Search", { exact: true }).fill("San Juan");
 await p.getByText("Net Play", { exact: true }).waitFor();
 await p.getByLabel("Clear", { exact: true }).click();

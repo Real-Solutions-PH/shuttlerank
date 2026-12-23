@@ -5,6 +5,7 @@ const p = await b.newPage({ viewport: { width: 402, height: 874 } });
 p.setDefaultTimeout(3000);
 await p.goto("http://localhost:3188");
 await p.getByRole("button", { name: "Continue as guest" }).click();
+await p.locator("nav").getByText("Maps").click();
 const d = p.locator("dialog");
 const click = (s) => p.getByText(s, { exact: true }).first().click();
 const snap = (s) => p.screenshot({ path: "test-results/" + s + ".png" });
@@ -24,7 +25,8 @@ await p.evaluate(() => {
   localStorage.actions = JSON.stringify(["joined:2", "Weekend Smashers"]);
 });
 await p.reload();
-await click("Events & groups");
+await p.locator("nav").getByText("Maps").click();
+await click("Events");
 await click("After-work doubles");
 assert.equal(await d.getByText("Join event", { exact: true }).count(), 0);
 await d.getByText("Rally Point, Makati").waitFor();

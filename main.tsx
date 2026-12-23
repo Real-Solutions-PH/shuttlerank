@@ -1,3 +1,5 @@
+import { Stats, type Report } from "./Rallies";
+import { UserRound, Swords, Map as MapIcon } from "lucide-react";
 import { Account } from "./Account";
 import { ScoreControls, matchTime } from "./ScoreControls";
 import { Matchmaking, emptyPlan, type Plan, type Match } from "./Matchmaking";
@@ -147,8 +149,8 @@ function displayTime(value: string) {
     minute: "2-digit",
   });
 }
-const tabs = ["Courts", "Events & groups", "Players"];
-const home: L.LatLngTuple = [14.569, 121.041];
+const tabs = ["Courts", "Events", "Players"];
+const mapCenter: L.LatLngTuple = [14.569, 121.041];
 type Game = (typeof initial)[number];
 function eventRole(game: Game, joined: boolean) {
   if (game.host) return "Creator";
@@ -216,7 +218,23 @@ function Connection({ remove }: { remove: () => void }) {
     </div>
   );
 }
+function validScore(a: number, b: number) {
+  return (
+    a !== b && Math.max(a, b) === Math.min(30, Math.max(21, Math.min(a, b) + 2))
+  );
+}
 function App() {
+  const [home, setHome] = useState("Profile");
+  const [opponent, setOpponent] = useState("");
+  const [venue, setVenue] = useState("");
+  const [reports, setReports] = useState<{ label: string; report: Report }[]>(
+    () => JSON.parse(localStorage.rallyHistory || "[]"),
+  );
+  function remember(label: string, report: Report) {
+    const next = [{ label, report }, ...reports];
+    localStorage.rallyHistory = JSON.stringify(next);
+    setReports(next);
+  }
   const [closed, setClosed] = useState(false);
   const [directory, showGroups] = useState(false);
   const [level, setLevel] = useState(localStorage.skill || "Any level");
@@ -338,13 +356,13 @@ function App() {
     const handle = NativeApp.addListener("backButton", () => {
       if (page === "Welcome") NativeApp.minimizeApp();
       else if (page) back();
-      else if (tab) T(0);
+      else if (home !== "Profile") setHome("Profile");
       else NativeApp.minimizeApp();
     });
     return () => {
       void handle.then((h) => h.remove());
     };
-  }, [page, tab, panel, index, id, event]);
+  }, [home, page, tab, panel, index, id, event]);
   const [loading, setLoading] = useState(true);
   const pinching = useRef(false);
   const map = useRef<L.Map | null>(null),
@@ -433,13 +451,13 @@ function App() {
   function reset() {
     setLocationError("");
     stopLocation();
-    map.current?.setView(home, 13);
+    map.current?.setView(mapCenter, 13);
   }
   useEffect(() => {
     const m = (map.current = L.map("map", {
       zoomControl: false,
       attributionControl: true,
-    }).setView(home, 13));
+    }).setView(mapCenter, 13));
     L.control.zoom({ position: "bottomright" }).addTo(m);
     m.attributionControl.setPrefix(false);
     let frame = 0;
@@ -788,48 +806,27 @@ function App() {
           ShuttleRank
         </div>
         <nav aria-label="Explore">
-          {[MapPin, CalendarDays, Users].map((Icon, i) => (
-            <button
-              key={i}
-              aria-current={tab === i ? "page" : undefined}
-              className={tab === i ? "active" : ""}
-              onClick={() => {
-                T(i);
-                showGroups(false);
-                setClosed(false);
-                Q("");
-              }}
-            >
-              {i === 0 ? (
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  width="23"
-                  height="23"
-                >
-                  <rect
-                    x="2"
-                    y="4"
-                    width="20"
-                    height="16"
-                    rx="2"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                    fill={tab === 0 ? "currentColor" : "none"}
-                  />
-                  <path
-                    d="M12 4v16M6 4v16M18 4v16M6 12h12"
-                    fill="none"
-                    stroke={tab === 0 ? "white" : "currentColor"}
-                    strokeWidth="1.4"
-                  />
-                </svg>
-              ) : (
-                <Icon strokeWidth={i === tab ? 2.6 : 1.7} />
-              )}
-              {tabs[i]}
-            </button>
-          ))}
+          {[UserRound, Swords, MapIcon, Users, CalendarDays].map((Icon, i) => {
+            const label = ["Profile", "Duel", "Maps", "Clubs", "Events"][i];
+            const active = home === label;
+            return (
+              <button
+                key={label}
+                className={active ? "active" : ""}
+                aria-current={active ? "page" : undefined}
+                onClick={() => {
+                  setHome(label);
+                  T(i >= 3 ? 1 : 0);
+                  showGroups(i === 3);
+                  setClosed(false);
+                  Q("");
+                }}
+              >
+                <Icon strokeWidth={active ? 2.6 : 1.7} />
+                {label}
+              </button>
+            );
+          })}
         </nav>
         <button
           className="newGame"
@@ -851,9 +848,109 @@ function App() {
           <Avatar name={playerName} />
         </button>
       </header>
-      <main>
+      <main className={home === "Profile" || home === "Duel" ? "covered" : ""}>
+        {home === "Profile" && (
+          <div className="tabBody" key="profile">
+            <ProfileHeader
+              name={playerName}
+              area="Makati"
+              left={false}
+              rating={confirmed ? 1527 : 1512}
+              wins={confirmed ? 5 : 4}
+              confirmed={confirmed ? 8 : 7}
+            />
+            <button className="cta" onClick={() => P("My profile")}>
+              View full profile <ChevronRight />
+            </button>
+            <Achievements sites={mySites} areas={courts.map((c) => c.area)} />
+            <h2>Recent games</h2>
+            {reports.map(({ label, report }, i) => (
+              <details key={i}>
+                <summary>
+                  {label} · {report.log.at(-1)?.score.join("–")}
+                </summary>
+                <Stats report={report} />
+              </details>
+            ))}
+            <button className="row" onClick={() => P("My profile")}>
+              You & Ana vs Ben & Carlo <b>21–18</b>
+              <ChevronRight />
+            </button>
+            <h2>My events</h2>
+            {events.map((g, i) => (g.host || attendingEvent(i)) && game(g, i))}
+            <button
+              className="browseTab"
+              onClick={() => {
+                setHome("Events");
+                T(1);
+                showGroups(false);
+                Q("");
+                setClosed(false);
+              }}
+            >
+              Browse events <ChevronRight />
+            </button>
+          </div>
+        )}
+        {home === "Duel" && (
+          <div className="tabBody" key="duel">
+            <h1>Singles duel</h1>
+            <p>Play a casual game to 21. Your rating stays the same.</p>
+            <form
+              onSubmit={(ev) => {
+                ev.preventDefault();
+                setScoreError("");
+                P("Score duel");
+              }}
+            >
+              <label>
+                Opponent
+                <select
+                  required
+                  value={opponent}
+                  onChange={(ev) => setOpponent(ev.target.value)}
+                >
+                  <option value="">Choose a player</option>
+                  {people.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Location (optional)
+                <select
+                  value={venue}
+                  onChange={(ev) => setVenue(ev.target.value)}
+                >
+                  <option value="">No location</option>
+                  {courts.map((c) => (
+                    <option key={c.name}>
+                      {c.name} · {c.area}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button className="cta" disabled={!opponent}>
+                <Swords />
+                Start duel
+              </button>
+            </form>
+            <h2>Choose an opponent</h2>
+            {people.map((name, i) =>
+              item(
+                name,
+                courts[i].area,
+                () => {
+                  setOpponent(name);
+                  document.querySelector(".tabBody")?.scrollTo(0, 0);
+                },
+                <Avatar name={name} />,
+              ),
+            )}
+          </div>
+        )}
         <Drawer
-          title={tabs[tab]}
+          title={directory ? "Clubs" : tabs[tab]}
           closed={closed}
           setClosed={setClosed}
           action={
@@ -873,7 +970,9 @@ function App() {
                 placeholder={
                   [
                     "Search courts or cities",
-                    "Search events or groups",
+                    directory
+                      ? "Search clubs or cities"
+                      : "Search events or cities",
                     "Search players or cities",
                   ][tab]
                 }
@@ -909,15 +1008,18 @@ function App() {
               </button>
             </div>
           )}
-          {tab === 1 && (
-            <div className="chips">
-              {["Upcoming", "Groups"].map((label, n) => (
+          {home === "Maps" && (
+            <div className="chips mapModes">
+              {["Courts", "Players"].map((name, n) => (
                 <button
-                  key={label}
-                  aria-pressed={directory === Boolean(n)}
-                  onClick={() => showGroups(Boolean(n))}
+                  key={name}
+                  aria-pressed={tab === n * 2}
+                  onClick={() => {
+                    T(n * 2);
+                    Q("");
+                  }}
                 >
-                  {label}
+                  {name}
                 </button>
               ))}
             </div>
@@ -927,7 +1029,7 @@ function App() {
               {
                 [
                   "Nearby courts",
-                  directory ? "Local groups" : "Local events",
+                  directory ? "Local clubs" : "Local events",
                   "Nearby players",
                 ][tab]
               }{" "}
@@ -982,17 +1084,21 @@ function App() {
                   groups.map(
                     (g, i) =>
                       near.includes(i) &&
-                      match(g + " " + courts[i].area) &&
-                      item(
-                        g,
-                        courts[i].area + " · " + (28 + i * 9) + " members",
-                        () => {
-                          N(i);
-                          P("Group");
-                        },
-                        <em>
-                          <Users />
-                        </em>,
+                      match(g + " " + courts[i].area) && (
+                        <div key={g} className="clubEntry">
+                          {item(
+                            g,
+                            courts[i].area + " · " + (28 + i * 9) + " members",
+                            () => {
+                              N(i);
+                              P("Group");
+                            },
+                            <em>
+                              <Users />
+                            </em>,
+                          )}
+                          {events[i] && game(events[i], i)}
+                        </div>
                       ),
                   )}
               </>
@@ -1109,6 +1215,7 @@ function App() {
                   "Matchmaking",
                   "Court queue",
                   "Record game",
+                  "Score duel",
                 ].includes(page)
               ? "eventScreen"
               : ""
@@ -1770,17 +1877,59 @@ function App() {
             </button>
           </>
         )}
+        {page === "Score duel" && (
+          <form
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              const data = new FormData(ev.currentTarget);
+              const report: Report = JSON.parse(String(data.get("report")));
+              const [a, b] = report.log.at(-1)?.score ?? [0, 0];
+              if (!validScore(a, b))
+                return setScoreError(
+                  "Play to 21 and win by two. At 29–29, the next point wins.",
+                );
+              const timing = matchTime(data);
+              if (!timing)
+                return setScoreError(
+                  "Choose a finish after the start and no later than now.",
+                );
+              remember(
+                "Duel vs " +
+                  opponent +
+                  " · " +
+                  (venue ? venue + " · " : "") +
+                  timing,
+                report,
+              );
+              P("");
+              setHome("Profile");
+            }}
+          >
+            <h2>You vs {opponent}</h2>
+            {venue && <p>{venue}</p>}
+            <ScoreControls
+              teams={["You", opponent]}
+              clear={() => setScoreError("")}
+            />
+            {scoreError && (
+              <p role="alert" className="error">
+                {scoreError}
+              </p>
+            )}
+            <button className="cta">
+              <Check />
+              Save duel
+            </button>
+          </form>
+        )}
         {page === "Record game" && (
           <form
             onSubmit={(ev) => {
               ev.preventDefault();
               const data = new FormData(ev.currentTarget);
-              const a = Number(data.get(teams[0])),
-                b = Number(data.get(teams[1]));
-              if (
-                Math.max(a, b) !==
-                Math.min(30, Math.max(21, Math.min(a, b) + 2))
-              )
+              const report: Report = JSON.parse(String(data.get("report")));
+              const [a, b] = report.log.at(-1)?.score ?? [0, 0];
+              if (!validScore(a, b))
                 return setScoreError(
                   "Play to 21 and win by two. At 29–29, the next point wins.",
                 );
@@ -1816,6 +1965,7 @@ function App() {
                         ? {
                             ...m,
                             timing,
+                            report,
                             result:
                               score.join("–") + (e.ranked ? " · Pending" : ""),
                           }
@@ -1828,6 +1978,10 @@ function App() {
                   return;
                 }
               }
+              remember(
+                e.name + " · " + teams.join(" vs ") + " · " + timing,
+                report,
+              );
               S([...saved, line]);
               record(line);
               rateBalance(-1);
@@ -1917,6 +2071,7 @@ function App() {
               <Trophy />
               My progress
             </button>
+            {reports[0] && <Stats report={reports[0].report} />}
           </>
         )}
         {page === "Group" && (
@@ -2129,6 +2284,8 @@ function App() {
                       className="cta"
                       onClick={() => {
                         P("");
+                        setHome("Maps");
+                        showGroups(false);
                         T(2);
                         Q("");
                         setClosed(false);

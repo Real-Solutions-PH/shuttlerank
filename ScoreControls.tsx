@@ -1,5 +1,6 @@
+import { Board, Stats, type Rally } from "./Rallies";
 import { useEffect, useState } from "react";
-import { Minus, Plus, Play, Pause, RotateCcw } from "lucide-react";
+import { Play, Pause, RotateCcw } from "lucide-react";
 function local(time: number) {
   const d = new Date(time);
   return new Date(time - d.getTimezoneOffset() * 60000)
@@ -56,7 +57,8 @@ export function ScoreControls({
   teams: string[];
   clear: () => void;
 }) {
-  const [scores, setScores] = useState([0, 0]);
+  const [log, change] = useState<Rally[]>([]);
+  const report = { players: teams.map((t) => t.split(" & ")), log };
   const [past, setPast] = useState(false);
   const [start, setStart] = useState(0);
   const [running, run] = useState(0);
@@ -80,48 +82,13 @@ export function ScoreControls({
   }
   return (
     <>
-      <div className="scoreEntry">
-        {teams.map((team, i) => {
-          const score = scores[i];
-          function set(value: number) {
-            clear();
-            setScores(scores.map((n, j) => (i === j ? value : n)));
-          }
-          return (
-            <div key={team}>
-              <strong>{team}</strong>
-              <div className="scoreStep">
-                <button
-                  type="button"
-                  disabled={!score}
-                  aria-label={"Subtract point from " + team}
-                  onClick={() => set(score - 1)}
-                >
-                  <Minus />
-                </button>
-                <select
-                  name={team}
-                  value={score}
-                  aria-label={"Score for " + team}
-                  onChange={(e) => set(+e.target.value)}
-                >
-                  {Array.from({ length: 31 }, (_, n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  disabled={score === 30}
-                  aria-label={"Add point to " + team}
-                  onClick={() => set(score + 1)}
-                >
-                  <Plus />
-                </button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <Board
+        report={report}
+        change={(entries) => {
+          clear();
+          change(entries);
+        }}
+      />
       <div className="formatSwitch" role="group" aria-label="Match timing">
         {["Live timer", "Past match"].map((label, i) => (
           <button
@@ -187,6 +154,7 @@ export function ScoreControls({
           </button>
         </div>
       )}
+      <Stats report={report} />
     </>
   );
 }

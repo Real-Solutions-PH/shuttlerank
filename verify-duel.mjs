@@ -1,0 +1,48 @@
+import { chromium } from "@playwright/test";
+const browser = await chromium.launch({ channel: "chrome" });
+const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+p.setDefaultTimeout(4000);
+p.on("pageerror", console.error);
+await p.goto("http://localhost:3188");
+await p.getByRole("button", { name: "Continue as guest" }).click();
+import assert from "node:assert/strict";
+const nav = (name) => p.locator("nav").getByText(name, { exact: true }).click();
+const shot = (name) => p.screenshot({ path: "test-results/" + name + ".png" });
+const d = p.locator("dialog");
+assert.equal(await p.locator("nav .active").innerText(), "Profile");
+await shot("profileTab");
+await nav("Duel");
+await p.getByRole("combobox", { name: "Opponent" }).selectOption({ index: 1 });
+await shot("duel");
+await p.getByText("Start duel").click();
+await d.getByLabel("Point for You").click();
+await d.getByLabel("Fault by Ana Reyes").click();
+await d.getByLabel("Fault by You").click();
+await d.getByText("Undo").click();
+assert.deepEqual(await d.locator("tbody td").allTextContents(), [
+  "You",
+  "1",
+  "0",
+  "Ana Reyes",
+  "0",
+  "1",
+]);
+assert.equal(await d.locator(".scoreEntry select").first().inputValue(), "2");
+await shot("rallies");
+await d.locator(".scoreEntry select").first().selectOption("21");
+await d.getByText("Save duel").click();
+await p.reload();
+await p.getByText(/Duel vs Ana/).click();
+await p.locator(".tabBody").getByText("Fault · Ana Reyes").waitFor();
+await nav("Duel");
+await p.getByRole("combobox", { name: "Opponent" }).selectOption({ index: 1 });
+await p
+  .getByRole("combobox", { name: "Location (optional)" })
+  .selectOption({ index: 1 });
+await p.getByText("Start duel").click();
+await d.getByText(/Rally Point/).waitFor();
+await p.keyboard.press("Escape");
+await nav("Clubs");
+await p.locator(".clubEntry").first().getByText("After-work doubles").waitFor();
+await shot("clubs");
+await browser.close();

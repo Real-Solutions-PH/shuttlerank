@@ -3124,3 +3124,194 @@ dialog.eventScreen .createBar button.cta {
     padding-top: 6px;
   }
 }
+main.covered {
+  position: relative;
+}
+main.covered > :is(section, article) {
+  visibility: hidden;
+  pointer-events: none;
+}
+.tabBody {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 20px max(18px, calc((100% - 620px) / 2));
+  background: white;
+  z-index: 3;
+}
+.tabBody h1 {
+  margin: 0;
+}
+.tabBody .cta,
+.tabBody .browseTab {
+  width: 100%;
+  margin: 16px 0;
+  min-height: 46px;
+}
+.tabBody summary {
+  cursor: pointer;
+  padding: 15px 0;
+  font-weight: 700;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--line);
+}
+.tabBody .browseTab {
+  border: 1px solid var(--line);
+}
+.tabBody p {
+  line-height: 1.45;
+  color: #52616b;
+}
+.tabBody .row {
+  width: 100%;
+}
+.clubEntry {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.clubEntry .row {
+  padding-inline: 10px;
+}
+.clubEntry .row:first-child {
+  background: #f1f3ee;
+}
+@media (max-width: 920px) {
+  header nav {
+    gap: 0;
+    padding-inline: 0;
+  }
+  header nav button {
+    min-width: 0;
+    padding-inline: 0;
+  }
+  header nav .active svg {
+    color: #161c22;
+    background: var(--lime);
+    border-radius: 6px;
+    box-shadow: 0 0 0 3px var(--lime);
+  }
+}
+@media (min-width: 921px) and (max-width: 1150px) {
+  header nav button {
+    padding: 4px;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 13px;
+  }
+}
+.liveBoard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--pine);
+  border-radius: 6px;
+  padding: 10px 6px;
+  color: white;
+  margin-bottom: 0;
+}
+.liveBoard > div {
+  display: grid;
+  grid-auto-rows: auto;
+  align-items: stretch;
+  justify-content: stretch;
+  border: 0;
+  padding: 0;
+  text-align: center;
+  min-width: 0;
+}
+.liveBoard > div > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+}
+dialog.eventScreen .liveBoard select {
+  font-size: 44px;
+  line-height: 1.2;
+  height: 62px;
+  font-weight: 850;
+  background: transparent;
+  border: 0;
+  appearance: none;
+  padding: 0;
+  color: var(--lime);
+  text-align: center;
+  text-align-last: center;
+  margin: 0;
+}
+dialog.eventScreen .liveBoard > div + div select {
+  color: #ced8ff;
+}
+.liveBoard option {
+  color: var(--pine);
+}
+.rallyActions,
+.undoRally {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+}
+dialog.eventScreen .rallyActions button,
+dialog.eventScreen .undoRally button {
+  margin: 0;
+  padding: 0;
+  gap: 2px;
+  font-size: 13px;
+  min-height: 44px;
+  width: auto;
+}
+dialog.eventScreen .rallyActions button {
+  flex: 1;
+  background: var(--lime);
+  min-width: 0;
+}
+dialog.eventScreen .rallyActions button + button {
+  background: #35414a;
+  color: white;
+}
+.rallyActions svg.lucide {
+  width: 14px;
+}
+.undoRally {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.rallyStats table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rallyStats :is(td, th) {
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.rallyStats :is(td, th):first-child {
+  text-align: left;
+}
+.rallyStats ol {
+  list-style: none;
+  padding: 0;
+  max-height: 200px;
+  overflow: auto;
+}
+.rallyStats li {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 6px;
+}
+.rallyStats li b {
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .rallyActions svg.lucide {
+    display: none;
+  }
+}

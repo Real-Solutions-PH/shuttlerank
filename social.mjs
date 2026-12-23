@@ -5,6 +5,7 @@ p.setDefaultTimeout(4000);
 p.on("pageerror", console.error);
 await p.goto("http://localhost:3188");
 await p.getByRole("button", { name: "Continue as guest" }).click();
+await p.locator("nav").getByText("Maps").click();
 const d = p.locator("dialog");
 const click = (s) => d.getByText(s, { exact: true }).first().click();
 const snap = (name) => p.screenshot({ path: "test-results/" + name + ".png" });
@@ -81,6 +82,7 @@ await click("Chat");
 if (await d.getByText("Meet at the entrance?").count())
   throw Error("Cross-event comment");
 await p.reload();
+await p.locator("nav").getByText("Maps").click();
 await p.getByText("Rally Point", { exact: true }).first().click();
 await click("After-work doubles");
 await click("Chat");
