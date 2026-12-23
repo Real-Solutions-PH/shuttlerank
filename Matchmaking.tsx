@@ -213,11 +213,13 @@ export function Matchmaking({
     ids.reduce((sum, n) => sum + rating(n), 0) / ids.length;
   return (
     <div className="planner" ref={root}>
-      <h2>{event.name}</h2>
-      <p>
-        {clock(event.start, 0)} – {clock(event.start, duration)} ·{" "}
-        {roster.length} joined · {role(actor)}
-      </p>{" "}
+      <div className="planIntro">
+        <h2>{event.name}</h2>
+        <p>
+          {clock(event.start, 0)} – {clock(event.start, duration)} ·{" "}
+          {roster.length} joined · {role(actor)}
+        </p>
+      </div>
       {canEdit && (
         <div className="pair">
           <label>

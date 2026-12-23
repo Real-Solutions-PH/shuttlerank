@@ -40,6 +40,14 @@ export function Account({
           alt=""
         />
       </div>
+      <div
+        className="authProgress"
+        aria-label={verify ? "Step 2 of 2" : "Step 1 of 2"}
+        role="img"
+      >
+        <span>1 · {signup ? "Your details" : "Your email"}</span>
+        <span className={verify ? "current" : ""}>2 · Verification</span>
+      </div>
       <h1>
         {verify
           ? "Enter your code"

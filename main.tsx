@@ -1,5 +1,4 @@
 import { validScore, Stats, type Report } from "./Rallies";
-import { UserRound, Swords, Map as MapIcon } from "lucide-react";
 import { Account } from "./Account";
 import { ScoreControls, matchTime } from "./ScoreControls";
 import { Matchmaking, emptyPlan, type Plan, type Match } from "./Matchmaking";
@@ -18,6 +17,14 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "@fontsource-variable/archivo";
 import {
+  UserRound,
+  Swords,
+  Map as MapIcon,
+  ArrowRight,
+  ArrowUpRight,
+  Clock3,
+  CalendarCheck,
+  History,
   ArrowLeft,
   Shuffle,
   Crown,
@@ -40,7 +47,8 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import "./style.css";
-
+import "./pace.css";
+import { Duel } from "./Duel";
 const courts = [
   "Rally Point",
   "The Alley Courts",
@@ -641,7 +649,7 @@ function App() {
     </>
   );
   const matches = events.flatMap((g, i) =>
-    near.includes(g.id) &&
+    (home === "Profile" || near.includes(g.id)) &&
     !g.host &&
     (!budget || g.fee <= Number(budget)) &&
     (!date || g.start.startsWith(date)) &&
@@ -793,6 +801,24 @@ function App() {
       </button>
     );
   }
+  function clearFinderFilters() {
+    setLevel("Any level");
+    setBudget("");
+    setDate("");
+    localStorage.removeItem("skill");
+    setMode("Any format");
+    soloOnly(false);
+  }
+  function navigate(label: string) {
+    setHome(label);
+    T(label === "Clubs" || label === "Events" ? 1 : 0);
+    showGroups(label === "Clubs");
+    setClosed(false);
+    Q("");
+  }
+  const myEvents = events
+    .flatMap((event, i) => (event.host || attendingEvent(i) ? [i] : []))
+    .sort((a, b) => events[a].start.localeCompare(events[b].start));
   return (
     <>
       <header>
@@ -809,13 +835,7 @@ function App() {
                 key={label}
                 className={active ? "active" : ""}
                 aria-current={active ? "page" : undefined}
-                onClick={() => {
-                  setHome(label);
-                  T(i >= 3 ? 1 : 0);
-                  showGroups(i === 3);
-                  setClosed(false);
-                  Q("");
-                }}
+                onClick={() => navigate(label)}
               >
                 <Icon strokeWidth={active ? 2.6 : 1.7} />
                 {label}
@@ -845,104 +865,99 @@ function App() {
       </header>
       <main className={home === "Profile" || home === "Duel" ? "covered" : ""}>
         {home === "Profile" && (
-          <div className="tabBody" key="profile">
-            <ProfileHeader
-              name={playerName}
-              area="Makati"
-              left={false}
-              rating={confirmed ? 1527 : 1512}
-              wins={confirmed ? 5 : 4}
-              confirmed={confirmed ? 8 : 7}
-            />
-            <button className="cta" onClick={() => P("My profile")}>
-              View full profile <ChevronRight />
-            </button>
-            <Achievements sites={mySites} areas={courts.map((c) => c.area)} />
-            <h2>Recent games</h2>
-            {reports.map(({ label, report }, i) => (
-              <details key={i}>
-                <summary>
-                  {label} · {report.log.at(-1)?.score.join("–")}
-                </summary>
-                <Stats report={report} />
-              </details>
-            ))}
-            <button className="row" onClick={() => P("My profile")}>
-              You & Ana vs Ben & Carlo <b>21–18</b>
-              <ChevronRight />
-            </button>
-            <h2>My events</h2>
-            {events.map((g, i) => (g.host || attendingEvent(i)) && game(g, i))}
-            <button
-              className="browseTab"
-              onClick={() => {
-                setHome("Events");
-                T(1);
-                showGroups(false);
-                Q("");
-                setClosed(false);
-              }}
-            >
-              Browse events <ChevronRight />
-            </button>
+          <div className="tabBody profileHome" key="profile">
+            <div className="homeLayout">
+              <div>
+                <ProfileHeader
+                  name={playerName}
+                  area="Makati"
+                  left={false}
+                  rating={confirmed ? 1527 : 1512}
+                  wins={confirmed ? 5 : 4}
+                  confirmed={confirmed ? 8 : 7}
+                  open={() => P("My profile")}
+                />
+                <div className="homeActions">
+                  <button className="cta" onClick={() => navigate("Duel")}>
+                    <Swords />
+                    Play a duel
+                  </button>
+                  <button onClick={() => P("Game finder")}>
+                    <Search />
+                    Find a game
+                  </button>
+                </div>
+                <Achievements
+                  sites={mySites}
+                  areas={courts.map((c) => c.area)}
+                />
+              </div>
+              <div>
+                <h2>
+                  <CalendarCheck />
+                  My events
+                </h2>
+                {myEvents.map((i) => game(events[i], i))}
+                <button
+                  className={myEvents.length ? "browseTab" : "discoverGames"}
+                  onClick={() => navigate("Events")}
+                >
+                  {!myEvents.length && (
+                    <>
+                      <img src="/illustrations/partners.svg" alt="" />
+                      <strong>Ready to play?</strong>
+                    </>
+                  )}
+                  <span>
+                    Browse events <ArrowRight />
+                  </span>
+                </button>
+                <h2>
+                  <History />
+                  Recent games
+                </h2>
+                {reports.map(({ label, report }, i) => (
+                  <details key={i}>
+                    <summary>
+                      {label} · {report.log.at(-1)?.score.join("–")}
+                    </summary>
+                    <Stats report={report} />
+                  </details>
+                ))}
+                <button
+                  className="row lastGame"
+                  onClick={() => P("My profile")}
+                >
+                  <div>
+                    <b>You & Ana vs Ben & Carlo</b>
+                    <small>
+                      {confirmed
+                        ? "Confirmed"
+                        : disputed
+                          ? "Disputed"
+                          : "Awaiting confirmation"}
+                    </small>
+                  </div>
+                  <strong>21–18</strong>
+                  <ChevronRight />
+                </button>
+              </div>
+            </div>
           </div>
         )}
         {home === "Duel" && (
-          <div className="tabBody" key="duel">
-            <h1>Singles duel</h1>
-            <p>Play a casual game to 21. Your rating stays the same.</p>
-            <form
-              onSubmit={(ev) => {
-                ev.preventDefault();
-                setScoreError("");
-                P("Score duel");
-              }}
-            >
-              <label>
-                Opponent
-                <select
-                  required
-                  value={opponent}
-                  onChange={(ev) => setOpponent(ev.target.value)}
-                >
-                  <option value="">Choose a player</option>
-                  {people.map((name) => (
-                    <option key={name}>{name}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Location (optional)
-                <select
-                  value={venue}
-                  onChange={(ev) => setVenue(ev.target.value)}
-                >
-                  <option value="">No location</option>
-                  {courts.map((c) => (
-                    <option key={c.name}>
-                      {c.name} · {c.area}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button className="cta" disabled={!opponent}>
-                <Swords />
-                Start duel
-              </button>
-            </form>
-            <h2>Choose an opponent</h2>
-            {people.map((name, i) =>
-              item(
-                name,
-                courts[i].area,
-                () => {
-                  setOpponent(name);
-                  document.querySelector(".tabBody")?.scrollTo(0, 0);
-                },
-                <Avatar name={name} />,
-              ),
-            )}
-          </div>
+          <Duel
+            name={playerName}
+            courts={courts}
+            opponent={opponent}
+            select={setOpponent}
+            venue={venue}
+            locate={setVenue}
+            start={() => {
+              setScoreError("");
+              P("Score duel");
+            }}
+          />
         )}
         <Drawer
           title={directory ? "Clubs" : tabs[tab]}
@@ -991,18 +1006,6 @@ function App() {
               <LocateFixed />
             </button>
           </div>
-          {!tab && (
-            <div className="chips">
-              <button aria-pressed={filter} onClick={() => F(!filter)}>
-                <i />
-                Available now
-              </button>
-              <button aria-pressed={cheap} onClick={() => C(!cheap)}>
-                <SlidersHorizontal />
-                ₱350 or less
-              </button>
-            </div>
-          )}
           {home === "Maps" && (
             <div className="chips mapModes">
               {["Courts", "Players"].map((name, n) => (
@@ -1014,9 +1017,21 @@ function App() {
                     Q("");
                   }}
                 >
-                  {name}
+                  {n ? <Users /> : <MapIcon />} {name}
                 </button>
               ))}
+            </div>
+          )}
+          {!tab && (
+            <div className="chips">
+              <button aria-pressed={filter} onClick={() => F(!filter)}>
+                <i />
+                Available now
+              </button>
+              <button aria-pressed={cheap} onClick={() => C(!cheap)}>
+                <SlidersHorizontal />
+                ₱350 or less
+              </button>
             </div>
           )}
           <div className="list" key={tab + q + String(directory)}>
@@ -1083,12 +1098,15 @@ function App() {
                         <div key={g} className="clubEntry">
                           {item(
                             g,
-                            courts[i].area + " · " + (28 + i * 9) + " members",
+                            courts[i].area +
+                              " · " +
+                              (28 + i * 9 + Number(has(g))) +
+                              " members",
                             () => {
                               N(i);
                               P("Group");
                             },
-                            <em>
+                            <em className="clubBadge">
                               <Users />
                             </em>,
                           )}
@@ -1238,7 +1256,7 @@ function App() {
               <img src="/illustrations/return.svg" alt="" />
             </div>
             <button className="cta" onClick={() => P("Sign in")}>
-              Sign in
+              Sign in <ArrowRight aria-hidden />
             </button>
             <button className="join" onClick={() => P("Sign up")}>
               Sign up
@@ -1249,7 +1267,7 @@ function App() {
                 P("");
               }}
             >
-              Continue as guest
+              Continue as guest <ArrowUpRight aria-hidden />
             </button>
           </section>
         ) : (
@@ -1311,7 +1329,7 @@ function App() {
               Wins divided by confirmed games, shown as a percentage. Pending
               scores don’t count.
             </p>
-            <h3>Why is my rank blank?</h3>
+            <h3>When will I get a rank?</h3>
             <p>
               Your rating is provisional until you have 10 confirmed matches.
               For example, 7 / 10 means you need three more.
@@ -1423,10 +1441,19 @@ function App() {
               />
               I'm coming alone
             </label>
-            <h3>
-              {matches.length} {matches.length === 1 ? "game" : "games"} in this
-              area
-            </h3>
+            <div className="finderSummary">
+              <h3 aria-live="polite">
+                {matches.length} {matches.length === 1 ? "game" : "games"}{" "}
+                {home === "Profile" ? "in Metro Manila" : "in this area"}
+              </h3>
+              {(level !== "Any level" ||
+                mode !== "Any format" ||
+                date ||
+                budget ||
+                solo) && (
+                <button onClick={clearFinderFilters}>Reset filters</button>
+              )}
+            </div>
             {matches.map((i) => game(events[i], i))}
             {!matches.length && (
               <>
@@ -1437,12 +1464,7 @@ function App() {
                     F(false);
                     C(false);
                     reset();
-                    setLevel("Any level");
-                    setBudget("");
-                    setDate("");
-                    localStorage.removeItem("skill");
-                    setMode("Any format");
-                    soloOnly(false);
+                    clearFinderFilters();
                   }}
                 >
                   <LocateFixed />
@@ -1461,8 +1483,7 @@ function App() {
                   className="place"
                   aria-label={"Show " + c.area + " on map"}
                   onClick={() => {
-                    Q("");
-                    T(0);
+                    navigate("Maps");
                     C(false);
                     F(false);
                     setClosed(true);
@@ -1586,13 +1607,15 @@ function App() {
         {page === "Event" && (
           <>
             <div className="sessionHead">
-              <div className="eventHeading">
-                <h1>{e.name}</h1>
-                <RoleLabel role={eventRole(e, joined)} />
+              <div className="sessionBanner">
+                <div className="eventHeading">
+                  <h1>{e.name}</h1>
+                  <RoleLabel role={eventRole(e, joined)} />
+                </div>
+                <p>
+                  <Clock3 aria-hidden /> {e.time} · {e.duration || 2} hours
+                </p>
               </div>
-              <p>
-                {e.time} · {e.duration || 2} hours
-              </p>
               <button className="row" onClick={() => court(e.id)}>
                 <VenueImage {...c} />
                 {c.name}, {c.area}
@@ -1649,7 +1672,9 @@ function App() {
                       {e.fee ? "₱" + e.fee : "Free"}
                       <small>{e.fee ? " per player" : ""}</small>
                     </strong>
-                    <b>{availability(e, joined)}</b>
+                    <b data-full={availability(e, joined) === "Full"}>
+                      {availability(e, joined)}
+                    </b>
                   </div>
                   <p>
                     {e.extras ||
@@ -2073,11 +2098,14 @@ function App() {
         )}
         {page === "Group" && (
           <>
-            <h1>{groups[index]}</h1>
-            <p>
-              {courts[index].area} ·{" "}
-              {28 + index * 9 + Number(has(groups[index]))} members
-            </p>
+            <div className="clubHero">
+              <Users />
+              <h1>{groups[index]}</h1>
+              <p>
+                {courts[index].area} ·{" "}
+                {28 + index * 9 + Number(has(groups[index]))} members
+              </p>
+            </div>
             <p>
               {events[index].level} ·{" "}
               {events[index].solo ? "Solo players welcome" : "Bring a partner"}

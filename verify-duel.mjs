@@ -11,8 +11,37 @@ const shot = (name) => p.screenshot({ path: "test-results/" + name + ".png" });
 const d = p.locator("dialog");
 assert.equal(await p.locator("nav .active").innerText(), "Profile");
 await shot("profileTab");
-await nav("Duel");
+await p.getByRole("button", { name: "View full profile" }).click();
+await d.getByText("Jamie Reyes", { exact: true }).waitFor();
+await shot("fullProfile");
+await p.keyboard.press("Escape");
+await p.getByRole("button", { name: "Find a game" }).click();
+await d.locator(".sessionRow").first().waitFor();
+await d.getByText("Beginner", { exact: true }).click();
+const heading = await d.locator(".finderSummary h3").boundingBox();
+assert.ok(heading.width > 145 && heading.height < 54);
+await d.getByText("Reset filters").click();
+assert.equal(
+  await d.getByText("Any level").getAttribute("aria-pressed"),
+  "true",
+);
+await p.keyboard.press("Escape");
+await p.getByRole("button", { name: "Play a duel" }).click();
+const search = p.getByLabel("Find an opponent");
+await search.fill("Taguig");
+await p.locator(".opponentList").getByText("Ben Santos").click();
+assert.equal(
+  await p.getByLabel("Opponent", { exact: true }).inputValue(),
+  "Ben Santos",
+);
+await search.fill("no-result");
+await p.getByText(/No players found/).waitFor();
+await p.getByLabel("Clear search").click();
 await p.getByRole("combobox", { name: "Opponent" }).selectOption({ index: 1 });
+assert.equal(
+  await p.locator(".opponentList [aria-pressed=true] strong").innerText(),
+  "Ana Reyes",
+);
 await shot("duel");
 await p.getByText("Start duel").click();
 const server = d.locator(".servingPlayer");

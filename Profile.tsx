@@ -13,6 +13,7 @@ export function ProfileHeader({
   name,
   area,
   left,
+  open,
   rating,
   rank,
   wins,
@@ -21,13 +22,14 @@ export function ProfileHeader({
   name: string;
   area: string;
   left: boolean;
+  open?: () => void;
   rating: number;
   rank?: string;
   wins: number;
   confirmed: number;
 }) {
   return (
-    <>
+    <div className="playerCard">
       <div className="identity">
         <Avatar name={name} />
         <div>
@@ -36,13 +38,18 @@ export function ProfileHeader({
             {area} · {left ? "Left" : "Right"}-handed
           </p>
         </div>
+        {open && (
+          <button aria-label="View full profile" onClick={open}>
+            <ArrowUpRight />
+          </button>
+        )}
       </div>
       <div className="stats">
         <div>
           <b>{rating.toLocaleString("en-US")}</b>Doubles rating
         </div>
         <div>
-          <b>{rank ?? "—"}</b>
+          <b>{rank ?? confirmed + "/10"}</b>
           {rank ? "Local rank" : "Provisional"}
         </div>
         <div>
@@ -60,15 +67,24 @@ export function ProfileHeader({
             {wins} wins · {confirmed - wins} losses
           </span>
           <span>
-            {confirmed}
-            {!rank ? " / 10" : ""} confirmed
+            {rank
+              ? confirmed + " confirmed"
+              : Math.max(0, 10 - confirmed) + " games to rank"}
           </span>
         </div>
       </div>
-    </>
+      {!rank && (
+        <div className="rankProgress" aria-hidden="true">
+          {Array.from({ length: 10 }, (_, i) => (
+            <i key={i} className={i < confirmed ? "filled" : ""} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 import {
+  ArrowUpRight,
   Award,
   MapPinned,
   Medal,
